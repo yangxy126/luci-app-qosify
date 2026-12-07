@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+automation_dir=$(cd "$(dirname "$0")/.." && pwd)
 source_dir=$(realpath "$1")
 sdk_dir=$(realpath "$2")
 out=$(realpath -m "$3")
@@ -8,6 +9,18 @@ bash -n "$source_dir/qosify-luci.sh"
 cd "$sdk_dir"
 mkdir -p package/luci-app-qosify "$out"
 git -C "$source_dir" archive HEAD | tar -xf - -C package/luci-app-qosify
+# OpenWrt evaluates the recipe twice. Preserve the shell's staging-root
+# variable through both make expansions without altering the upstream mirror.
+fix="$automation_dir/patches/stage-under-build-root.patch"
+(
+  cd package/luci-app-qosify
+  if git apply --check "$fix"; then
+    git apply "$fix"
+  elif ! git apply --reverse --check "$fix"; then
+    echo '::error::Upstream Build/Compile changed; review the staging-root patch.'
+    exit 1
+  fi
+)
 ./scripts/feeds update -a
 ./scripts/feeds install luci-base qosify
 cat > .config <<'EOF'
