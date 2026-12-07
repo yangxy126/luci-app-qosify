@@ -9,6 +9,7 @@ bash -n "$source_dir/qosify-luci.sh"
 cd "$sdk_dir"
 mkdir -p package/luci-app-qosify "$out"
 git -C "$source_dir" archive HEAD | tar -xf - -C package/luci-app-qosify
+(cd package/luci-app-qosify; git apply "$automation_dir/patches/bundle-zh-cn.patch")
 # OpenWrt evaluates the recipe twice. Preserve the shell's staging-root
 # variable through both make expansions without altering the upstream mirror.
 fix="$automation_dir/patches/stage-under-build-root.patch"
@@ -23,6 +24,14 @@ fix="$automation_dir/patches/stage-under-build-root.patch"
 )
 ./scripts/feeds update -a
 ./scripts/feeds install luci-base qosify
+# Use the SDK's LuCI host compiler and standard zh-cn catalog naming.
+make -C feeds/luci/modules/luci-base/src po2lmo
+catalog="$automation_dir/po/zh_Hans/qosify.po"
+msgfmt --check-format -o /dev/null "$catalog"
+lmo="$sdk_dir/package/luci-app-qosify/qosify.zh-cn.lmo"
+feeds/luci/modules/luci-base/src/po2lmo "$catalog" "$lmo"
+test -s "$lmo"
+cp -- "$automation_dir/scripts/register-zh-cn.sh" package/luci-app-qosify/register-zh-cn
 cat > .config <<'EOF'
 CONFIG_TARGET_x86=y
 CONFIG_TARGET_x86_64=y
@@ -35,4 +44,12 @@ grep -qx 'CONFIG_PACKAGE_luci-app-qosify=m' .config
 make -r -C package/luci-app-qosify TOPDIR="$PWD" INCLUDE_DIR="$PWD/include" compile V=s
 mapfile -d '' -t packages < <(find bin/packages -type f -name 'luci-app-qosify-*.apk' -print0)
 [[ ${#packages[@]} == 1 && -s ${packages[0]} ]]
+# Inspect the actual APK, not only the Makefile's staging tree. apk extract
+# does not run install scripts. The package is verified after release signing.
+check=$(mktemp -d)
+trap 'rm -rf -- "$check"' EXIT
+staging_dir/host/bin/apk --allow-untrusted extract --no-chown --destination "$check" "${packages[0]}"
+cmp "$lmo" "$check/usr/lib/lua/luci/i18n/qosify.zh-cn.lmo"
+cmp "$automation_dir/scripts/register-zh-cn.sh" "$check/etc/uci-defaults/40-qosify-zh-cn"
+bash "$automation_dir/scripts/check-i18n.sh" "$catalog" "$check"
 cp -- "${packages[0]}" "$out/"

@@ -1,0 +1,33 @@
+diff --git a/Makefile b/Makefile
+index f1952ff..fdf0d48 100644
+--- a/Makefile
++++ b/Makefile
+@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
+
+ PKG_NAME:=luci-app-qosify
+ PKG_VERSION:=$(shell sed -n 's/^VERSION="\(.*\)"/\1/p' $(CURDIR)/qosify-luci.sh)
+-PKG_RELEASE:=2
++PKG_RELEASE:=3
+
+ PKG_MAINTAINER:=Ash Clarke <clarkeaj@hotmail.co.uk>
+ PKG_LICENSE:=MIT
+@@ -15,6 +15,7 @@ define Package/luci-app-qosify
+   SUBMENU:=3. Applications
+   TITLE:=LuCI interface for qosify
+   DEPENDS:=+qosify +luci-base
++  CONFLICTS:=luci-i18n-qosify-zh-cn
+   PKGARCH:=all
+ endef
+
+@@ -100,4 +101,11 @@ define Package/luci-app-qosify/postrm
+ exit 0
+ endef
+
++# Bundle the compiled catalog with the application instead of splitting off an i18n APK.
++define Package/luci-app-qosify/install +=
++	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/i18n $(1)/etc/uci-defaults
++	$(INSTALL_DATA) ./qosify.zh-cn.lmo $(1)/usr/lib/lua/luci/i18n/
++	$(INSTALL_DATA) ./register-zh-cn $(1)/etc/uci-defaults/40-qosify-zh-cn
++endef
++
+ $(eval $(call BuildPackage,luci-app-qosify))

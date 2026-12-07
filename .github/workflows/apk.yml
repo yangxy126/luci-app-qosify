@@ -155,6 +155,7 @@ jobs:
           fi
           cat > "$RUNNER_TEMP/release.md" <<EOF
           - Upstream source: https://github.com/choppyc79/luci-app-qosify/commit/$SOURCE_SHA
+          - 简体中文已内置在主 APK，无需安装单独的语言包；在 LuCI 中选择简体中文即可。若装过单独的 luci-i18n-qosify-zh-cn，请先卸载它，以免覆盖同一个字典文件。
           - Built with ImmortalWrt 25.12.2 SDK; LuCI package architecture: noarch.
           - The build applies a [packaging-only staging fix](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/patches/stage-under-build-root.patch) if the upstream Makefile still needs it.
           - APK signing key rotated. Import the new public key (\`openwrt-apk-20261207.pub.pem\`) into /etc/apk/keys/ before installing. It is shared with the new MaoFan and LuCI dae APKs. Public key SHA-256: $key_hash. Check SHA256SUMS and run apk verify; the previous key cannot verify this release.
