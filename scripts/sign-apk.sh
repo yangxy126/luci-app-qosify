@@ -4,7 +4,7 @@ set -euo pipefail
 apk=$1
 input=$2
 out=$3
-public_key=$(dirname "$0")/../keys/openwrt-apps.pem
+public_key=$(dirname "$0")/../keys/maofan-apk.pub.pem
 umask 077
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -15,9 +15,9 @@ packages=("$input"/*.apk)
 name=${packages[0]##*/}
 [[ $name =~ ^luci-app-qosify-([0-9]+(\.[0-9]+)*-r[0-9]+)\.apk$ ]]
 version=${BASH_REMATCH[1]}
-: "${OPENWRT_APK_SIGNING_KEY:?Set the APK signing secret}"
-printf '%s\n' "$OPENWRT_APK_SIGNING_KEY" > "$work/private.pem"
-unset OPENWRT_APK_SIGNING_KEY
+: "${MAOFAN_APK_SIGNING_KEY:?Set the APK signing secret}"
+printf '%s\n' "$MAOFAN_APK_SIGNING_KEY" > "$work/private.pem"
+unset MAOFAN_APK_SIGNING_KEY
 openssl pkey -in "$work/private.pem" -pubout | cmp - "$public_key"
 cp -- "$public_key" "$work/keys/"
 cp -- "${packages[0]}" "$work/$name"
