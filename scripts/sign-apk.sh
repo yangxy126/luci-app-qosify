@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+apk=$1
+input=$2
+out=$3
+public_key=$(dirname "$0")/../keys/luci-app-qosify.pem
+umask 077
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p "$work/keys" "$out"
+shopt -s nullglob
+packages=("$input"/*.apk)
+[[ ${#packages[@]} == 1 && -s ${packages[0]} ]]
+name=${packages[0]##*/}
+[[ $name =~ ^luci-app-qosify-([0-9]+(\.[0-9]+)*-r[0-9]+)\.apk$ ]]
+version=${BASH_REMATCH[1]}
+: "${QOSIFY_APK_SIGNING_KEY:?Set the APK signing secret}"
+printf '%s\n' "$QOSIFY_APK_SIGNING_KEY" > "$work/private.pem"
+unset QOSIFY_APK_SIGNING_KEY
+openssl pkey -in "$work/private.pem" -pubout | cmp - "$public_key"
+cp -- "$public_key" "$work/keys/"
+cp -- "${packages[0]}" "$work/$name"
+"$apk" --allow-untrusted adbsign --reset-signatures --sign-key "$work/private.pem" "$work/$name"
+rm -f -- "$work/private.pem"
+"$apk" --keys-dir "$work/keys" verify -v "$work/$name"
+"$apk" --keys-dir "$work/keys" adbdump --format json "$work/$name" |
+  jq -e --arg version "$version" '.info | .name == "luci-app-qosify" and .arch == "noarch" and .version == $version'
+mv -- "$work/$name" "$out/"
+printf 'version=%s\n' "$version" >> "${GITHUB_OUTPUT:?}"
