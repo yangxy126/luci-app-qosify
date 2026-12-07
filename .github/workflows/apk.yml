@@ -6,6 +6,12 @@ on:
     - cron: '17 1 * * 0,2-6'
     - cron: '17 1 * * 1'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Build the APK, check translations only, or test Copilot with one synthetic string
+        type: choice
+        options: [build, translations, copilot-smoke]
+        default: build
 
 permissions: {}
 
@@ -18,7 +24,7 @@ concurrency:
 
 jobs:
   sync:
-    if: github.repository == 'yangxy126/luci-app-qosify' && github.ref == 'refs/heads/automation'
+    if: github.repository == 'yangxy126/luci-app-qosify' && github.ref == 'refs/heads/automation' && inputs.mode != 'copilot-smoke'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -36,8 +42,157 @@ jobs:
           [[ $sha =~ ^[0-9a-f]{40}$ ]]
           printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
 
+  translation:
+    needs: sync
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      PO: po/zh_Hans/qosify.po
+    outputs:
+      branch: ${{ steps.inspect.outputs.branch }}
+      proposal: ${{ steps.propose.outputs.proposal }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.sync.outputs.sha }}
+          path: upstream-source
+          persist-credentials: false
+      - name: Install gettext and PO parser
+        run: |
+          echo "I18N_WORK=$RUNNER_TEMP/qosify-translation" >> "$GITHUB_ENV"
+          echo "COPILOT_BIN=$RUNNER_TEMP/qosify-copilot/node_modules/.bin/copilot" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gettext python3-polib
+      - name: Test and detect added, changed and removed messages
+        id: inspect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/i18n.py inspect upstream-source/qosify-luci.sh "$PO" "$I18N_WORK"
+          cat "$I18N_WORK/status" >> "$GITHUB_OUTPUT"
+          source "$I18N_WORK/status"
+          if [[ $pending == true ]]; then
+            # The branch key changes only if the UI message set or base PO changes.
+            # An open draft is already awaiting review; don't spend credits again.
+            result=$(gh api --paginate --slurp --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f state=open -f base=automation -F per_page=100 | \
+              jq --arg branch "$branch-" --arg repo "$GITHUB_REPOSITORY" \
+                '[.[][] | select(.head.repo.full_name == $repo and (.head.ref | startswith($branch)))] | length')
+            if [[ $result == 0 ]]; then
+              echo 'needs_proposal=true' >> "$GITHUB_OUTPUT"
+            else
+              echo 'An up-to-date Chinese translation draft is already open.' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+      - name: Install pinned Copilot CLI (only for pending translations)
+        if: steps.inspect.outputs.needs_proposal == 'true' && vars.QOSIFY_COPILOT_INCLUDED_ONLY == 'true'
+        run: npm install --prefix "$RUNNER_TEMP/qosify-copilot" --no-audit --no-fund --ignore-scripts @github/copilot@1.0.122
+      - name: Prepare only changed translations (OpenWrt first, then Copilot)
+        id: propose
+        if: steps.inspect.outputs.needs_proposal == 'true'
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.QOSIFY_COPILOT_TOKEN }}
+          QOSIFY_COPILOT_INCLUDED_ONLY: ${{ vars.QOSIFY_COPILOT_INCLUDED_ONLY }}
+        run: |
+          args=()
+          if [[ $QOSIFY_COPILOT_INCLUDED_ONLY == true && -x $COPILOT_BIN && -n $COPILOT_GITHUB_TOKEN ]]; then
+            args+=(--copilot "$COPILOT_BIN")
+          fi
+          python3 scripts/i18n.py update upstream-source/qosify-luci.sh "$PO" "$I18N_WORK" \
+            po/zh_Hans/release-offset "${args[@]}"
+          test -s "$I18N_WORK/qosify.po"
+          test -s "$I18N_WORK/release-offset"
+          echo 'proposal=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: steps.propose.outputs.proposal == 'true'
+        with:
+          name: qosify-translation
+          path: |
+            ${{ runner.temp }}/qosify-translation/qosify.po
+            ${{ runner.temp }}/qosify-translation/release-offset
+          if-no-files-found: error
+          retention-days: 3
+
+  translation-pr:
+    needs: [sync, translation]
+    if: needs.translation.outputs.proposal == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: ${{ needs.translation.outputs.branch }}
+      SOURCE_SHA: ${{ needs.sync.outputs.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: qosify-translation
+          path: ${{ runner.temp }}/proposal
+      - name: Create a review-only translation PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $BRANCH =~ ^codex/qosify-zh-[0-9a-f]{24}$ && $SOURCE_SHA =~ ^[0-9a-f]{40}$ ]]
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/automation" --jq '.object.sha')
+          if [[ $current != "$GITHUB_SHA" ]]; then
+            echo 'The automation branch changed while preparing this proposal; retry on the next run.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cp -- "$RUNNER_TEMP/proposal/"{qosify.po,release-offset} po/zh_Hans/
+          git add -- po/zh_Hans/qosify.po po/zh_Hans/release-offset
+          git diff --cached --check
+          git commit -m 'Align the Simplified Chinese catalog with the QoSify UI'
+          # No force push: never overwrite a reviewer’s work.
+          head="$BRANCH-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$head"
+          cat > "$RUNNER_TEMP/translation-pr.md" <<EOF
+          对齐上游界面词条：\`$SOURCE_SHA\`。仅变更缺失、修正或已删除的词条，并为新词库提高 APK 打包修订号。
+
+          优先使用 OpenWrt 的准确匹配，剩余条目由 Copilot 生成，已检查格式和覆盖率。请人工核对译意后合并；此工作流不会自动合并，也不会发布缺译 APK。
+          EOF
+          gh pr create --repo "$GITHUB_REPOSITORY" --base automation --head "$head" --draft \
+            --title '同步 QoSify 简体中文词库' --body-file "$RUNNER_TEMP/translation-pr.md" >> "$GITHUB_STEP_SUMMARY"
+
+  copilot-smoke:
+    if: github.repository == 'yangxy126/luci-app-qosify' && github.ref == 'refs/heads/automation' && inputs.mode == 'copilot-smoke'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install test dependencies
+        env:
+          QOSIFY_COPILOT_INCLUDED_ONLY: ${{ vars.QOSIFY_COPILOT_INCLUDED_ONLY }}
+        run: |
+          test "$QOSIFY_COPILOT_INCLUDED_ONLY" = true
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-polib
+          npm install --prefix "$RUNNER_TEMP/qosify-copilot" --no-audit --no-fund --ignore-scripts @github/copilot@1.0.122
+      - name: Verify Copilot with one synthetic message, without writing any files to the repository
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.QOSIFY_COPILOT_TOKEN }}
+          QOSIFY_COPILOT_INCLUDED_ONLY: ${{ vars.QOSIFY_COPILOT_INCLUDED_ONLY }}
+        run: python3 scripts/i18n.py smoke-copilot "$RUNNER_TEMP/qosify-copilot/node_modules/.bin/copilot"
+
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 1 * * 1'
+    if: inputs.mode == 'build' || github.event.schedule == '17 1 * * 1'
     needs: sync
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -52,10 +207,14 @@ jobs:
           ref: ${{ needs.sync.outputs.sha }}
           path: upstream-source
           persist-credentials: false
-      - name: Install build prerequisites
+      - name: Check the source catalog before the SDK build
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends aria2 build-essential clang flex bison g++ gawk gcc-multilib gettext libncurses-dev libssl-dev python3-setuptools rsync swig unzip zlib1g-dev zstd file fakeroot libelf-dev
+          sudo apt-get install -y --no-install-recommends gettext python3-polib
+          python3 scripts/i18n.py check-source upstream-source/qosify-luci.sh po/zh_Hans/qosify.po
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get install -y --no-install-recommends aria2 build-essential clang flex bison g++ gawk gcc-multilib libncurses-dev libssl-dev python3-setuptools rsync swig unzip zlib1g-dev zstd file fakeroot libelf-dev
       - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         id: sdk-cache
         with:

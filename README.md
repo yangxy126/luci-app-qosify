@@ -5,9 +5,21 @@
 - GitHub Actions 每天北京时间 09:17 将 `main` 快进到上游 `main`。不要直接向镜像分支提交；分支发生分叉时同步会报错，不会强推覆盖。
 - 每周一北京时间 09:17 或在 Actions 手动运行时，用固定校验和的 ImmortalWrt 25.12.2 x86/64 SDK 为镜像提交编译 `noarch` 的 LuCI APK。签名在没有执行上游构建脚本的独立任务中完成，并用本仓库公钥验签。私钥存于 Actions Secret `OPENWRT_APK_SIGNING_KEY_20261207`。
 - 上游 Makefile 的暂存目录变量若仍需修正，构建时只在 SDK 副本应用[打包补丁](patches/stage-under-build-root.patch)，不改镜像源码。
-- 主 APK 内置[简体中文词库](po/zh_Hans/qosify.po)。构建使用 LuCI 的 `po2lmo` 编译词库，解包确认其随 APK 交付，并比对页面与菜单/ACL 的翻译键。上游新增或改动文案后如有缺译，构建会报错，不会发布未对齐的版本。更新已发布的翻译时须同步提高打包补丁中的 `PKG_RELEASE`。
+- 主 APK 内置[简体中文词库](po/zh_Hans/qosify.po)。构建使用 LuCI 的 `po2lmo` 编译词库，解包确认其随 APK 交付，并比对页面与菜单/ACL 的翻译键。已打包的词库与界面必须完全对齐，才会签名发布。翻译 PR 会增加 `po/zh_Hans/release-offset`，使新词库有独立 APK 修订号。
 - 同一上游提交、同一包版本和签名密钥只发布一次；没有上游变更时仍会重编并验签。新版 Release 上传一个 `.apk`、共用公钥及 `SHA256SUMS`，不构建 IPK、固件或 `qosify` 核心。GitHub 自动生成的源码归档不属于发布附件。
 - GitHub 公共仓库长期无活动（60 天）时可能自动停用定时任务；可在 Actions 手动重新启用并运行。
+
+## 简体中文自动维护
+
+- 每日同步后静态提取主界面、状态页、菜单和 ACL 的文案。只处理新增、修正和删除的词条；纯代码或布局改动不调用 AI。先使用 OpenWrt 官方词库中的完全匹配，仍缺的才交给 Copilot；不覆盖已校对且仍适用的译文。
+- 翻译结果通过占位符、复数、标记和完整性校验后，由 Actions 提出草稿 PR。核对翻译后合并到 `automation`；不会自动合并。若周一仍未合并，构建会失败而不是发布旧词库。合并后可手动运行 `build` 补发，不用等下周。
+- Copilot 使用 `auto` 模型、禁止工具，只接收待译文案。翻译任务不使用签名私钥或发布权限。无 Copilot 凭据、额度不足或返回内容不合格时，不会生成不完整的翻译 PR 或发布缺译 APK；只删除词条或已能在官方词库匹配时不需要 Copilot 凭据。
+
+### 启用 Copilot（仅套餐内额度）
+
+1. 在用于翻译的个人 GitHub 账号确认 Copilot 可用，并在 **Billing and licensing → Budgets and alerts** 确认额外 AI credits 支出为 **$0**（不要启用额外付费）。此限制由账号账单强制执行，仓库变量本身不是付费上限。
+2. 创建个人 [fine-grained PAT](https://github.com/settings/personal-access-tokens/new)，只给账号权限 **Copilot Requests: Read-only**，不授予仓库读写权限。把它保存为本仓库的 Actions Secret `QOSIFY_COPILOT_TOKEN`；不要用默认的 `GITHUB_TOKEN` 或现有仓库管理凭据代替。
+3. 确认上面两项后，将 Actions Variable `QOSIFY_COPILOT_INCLUDED_ONLY` 设为 `true`。在 **Actions → Sync upstream and build signed APK → Run workflow** 选择 `copilot-smoke`，仅用一条模拟文案验证鉴权和翻译，不同步、不发布，也不修改词库。`translations` 模式只同步并检查词库，不构建 APK。
 
 ## 安装
 

@@ -10,6 +10,7 @@ cd "$sdk_dir"
 mkdir -p package/luci-app-qosify "$out"
 git -C "$source_dir" archive HEAD | tar -xf - -C package/luci-app-qosify
 (cd package/luci-app-qosify; git apply "$automation_dir/patches/bundle-zh-cn.patch")
+python3 "$automation_dir/scripts/i18n.py" bump-makefile package/luci-app-qosify/Makefile "$automation_dir/po/zh_Hans/release-offset"
 # OpenWrt evaluates the recipe twice. Preserve the shell's staging-root
 # variable through both make expansions without altering the upstream mirror.
 fix="$automation_dir/patches/stage-under-build-root.patch"

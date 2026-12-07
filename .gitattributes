@@ -4,3 +4,5 @@
 *.po text eol=lf
 *.pem text eol=lf
 *.patch text eol=lf whitespace=-space-before-tab
+*.py text eol=lf
+po/zh_Hans/release-offset text eol=lf
