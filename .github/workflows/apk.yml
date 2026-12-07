@@ -108,7 +108,7 @@ jobs:
       - name: Sign, verify and inspect the APK
         id: apk
         env:
-          QOSIFY_APK_SIGNING_KEY: ${{ secrets.QOSIFY_APK_SIGNING_KEY }}
+          OPENWRT_APK_SIGNING_KEY: ${{ secrets.OPENWRT_APK_SIGNING_KEY }}
         run: bash scripts/sign-apk.sh "$RUNNER_TEMP/sdk/staging_dir/host/bin/apk" "$RUNNER_TEMP/unsigned" "$RUNNER_TEMP/signed"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -128,7 +128,11 @@ jobs:
         with:
           name: signed-apk
           path: dist
-      - name: Publish one APK per upstream revision and package version
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: recipes
+          persist-credentials: false
+      - name: Publish one shared-key APK per upstream revision and package version
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ needs.sync.outputs.sha }}
@@ -136,11 +140,13 @@ jobs:
         run: |
           [[ $SOURCE_SHA =~ ^[0-9a-f]{40}$ ]]
           [[ $VERSION =~ ^[0-9]+(\.[0-9]+)*-r[0-9]+$ ]]
-          tag="apk-v$VERSION-${SOURCE_SHA:0:12}"
+          tag="apk-v$VERSION-${SOURCE_SHA:0:12}-shared-key"
           name="luci-app-qosify-$VERSION.apk"
           [[ -s "dist/$name" ]]
+          cp recipes/keys/openwrt-apps.pem dist/
+          (cd dist; sha256sum "$name" openwrt-apps.pem > SHA256SUMS)
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets > "$RUNNER_TEMP/existing.json"; then
-            jq -e --arg name "$name" '.assets | length == 1 and .[0].name == $name and .[0].size > 0' "$RUNNER_TEMP/existing.json"
+            jq -e --arg name "$name" '.assets | all(.[]; .size > 0) and ([.[].name] | sort) == (["SHA256SUMS", "openwrt-apps.pem", $name] | sort)' "$RUNNER_TEMP/existing.json"
             current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')
             [[ $current == "$SOURCE_SHA" ]]
             echo 'This source revision was already published. The weekly APK was rebuilt and verified.'
@@ -150,8 +156,8 @@ jobs:
           - Upstream source: https://github.com/choppyc79/luci-app-qosify/commit/$SOURCE_SHA
           - Built with ImmortalWrt 25.12.2 SDK; LuCI package architecture: noarch.
           - The build applies a [packaging-only staging fix](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/patches/stage-under-build-root.patch) if the upstream Makefile still needs it.
-          - [APK signing public key](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/keys/luci-app-qosify.pem)
-          - SHA-256: $(sha256sum "dist/$name" | cut -d' ' -f1)
+          - Import the included shared public key (\`openwrt-apps.pem\`) once; it also verifies the downstream MaoFan and LuCI dae APKs. See SHA256SUMS for checksums. Old releases keep their original signing key.
           EOF
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
-            --title "luci-app-qosify $VERSION (${SOURCE_SHA:0:12})" --notes-file "$RUNNER_TEMP/release.md" "dist/$name"
+            --title "luci-app-qosify $VERSION (${SOURCE_SHA:0:12}, shared key)" --notes-file "$RUNNER_TEMP/release.md" \
+            "dist/$name" dist/openwrt-apps.pem dist/SHA256SUMS
