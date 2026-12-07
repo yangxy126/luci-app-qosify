@@ -15,6 +15,10 @@
 - 翻译结果通过占位符、复数、标记和完整性校验后，由 Actions 提出草稿 PR。核对翻译后合并到 `automation`；不会自动合并。若周一仍未合并，构建会失败而不是发布旧词库。合并后可手动运行 `build` 补发，不用等下周。
 - Copilot 使用 `auto` 模型、禁止工具，只接收待译文案。翻译任务不使用签名私钥或发布权限。无 Copilot 凭据、额度不足或返回内容不合格时，不会生成不完整的翻译 PR 或发布缺译 APK；只删除词条或已能在官方词库匹配时不需要 Copilot 凭据。
 
+### Actions 创建 PR 的权限
+
+组织若禁止 Actions 用 `GITHUB_TOKEN` 创建 PR，译文仍会保存在 `codex/qosify-zh-*` 分支，Actions 摘要会给出对比链接，不会每天重复消耗 AI 额度。可以由组织管理员允许 Actions 创建 PR，或添加仅限 `luci-app-qosify` 单仓库且只有 **Pull requests: Read and write** 权限的 fine-grained PAT，保存为 Actions Secret `QOSIFY_TRANSLATION_PR_TOKEN`。该凭据只用于建 PR，不用于 Copilot 推理、推送或签名。
+
 ### 启用 Copilot（仅套餐内额度）
 
 1. 在用于翻译的个人 GitHub 账号确认 Copilot 可用，并在 **Billing and licensing → Budgets and alerts** 确认额外 AI credits 支出为 **$0**（不要启用额外付费）。此限制由账号账单强制执行，仓库变量本身不是付费上限。

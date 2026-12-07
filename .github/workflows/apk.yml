@@ -54,6 +54,7 @@ jobs:
     outputs:
       branch: ${{ steps.inspect.outputs.branch }}
       proposal: ${{ steps.propose.outputs.proposal }}
+      existing_branch: ${{ steps.inspect.outputs.existing_branch }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -82,14 +83,17 @@ jobs:
           if [[ $pending == true ]]; then
             # The branch key changes only if the UI message set or base PO changes.
             # An open draft is already awaiting review; don't spend credits again.
-            result=$(gh api --paginate --slurp --method GET "repos/$GITHUB_REPOSITORY/pulls" \
-              -f state=open -f base=automation -F per_page=100 | \
-              jq --arg branch "$branch-" --arg repo "$GITHUB_REPOSITORY" \
-                '[.[][] | select(.head.repo.full_name == $repo and (.head.ref | startswith($branch)))] | length')
-            if [[ $result == 0 ]]; then
+            result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f state=all -f base=automation -f head="${GITHUB_REPOSITORY_OWNER}:$branch" --jq 'length')
+            if [[ $result != 0 ]]; then
+              echo 'A translation PR already exists for this exact message set and catalog.' >> "$GITHUB_STEP_SUMMARY"
+            elif git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null; then
+              echo 'existing_branch=true' >> "$GITHUB_OUTPUT"
+            elif [[ $? == 2 ]]; then
               echo 'needs_proposal=true' >> "$GITHUB_OUTPUT"
             else
-              echo 'An up-to-date Chinese translation draft is already open.' >> "$GITHUB_STEP_SUMMARY"
+              echo 'Could not determine whether the translation branch exists.' >&2
+              exit 1
             fi
           fi
       - name: Install pinned Copilot CLI (only for pending translations)
@@ -123,7 +127,7 @@ jobs:
 
   translation-pr:
     needs: [sync, translation]
-    if: needs.translation.outputs.proposal == 'true'
+    if: needs.translation.outputs.proposal == 'true' || needs.translation.outputs.existing_branch == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
@@ -137,10 +141,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        if: needs.translation.outputs.proposal == 'true'
         with:
           name: qosify-translation
           path: ${{ runner.temp }}/proposal
-      - name: Create a review-only translation PR
+      - name: Push the validated proposal
+        if: needs.translation.outputs.proposal == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -157,15 +163,36 @@ jobs:
           git diff --cached --check
           git commit -m 'Align the Simplified Chinese catalog with the QoSify UI'
           # No force push: never overwrite a reviewer’s work.
-          head="$BRANCH-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$head"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$BRANCH"
+      - name: Open a review-only draft PR (or provide the compare link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TOKEN: ${{ secrets.QOSIFY_TRANSLATION_PR_TOKEN }}
+        run: |
+          [[ $BRANCH =~ ^codex/qosify-zh-[0-9a-f]{24}$ && $SOURCE_SHA =~ ^[0-9a-f]{40}$ ]]
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/automation" --jq '.object.sha')
+          [[ $current == "$GITHUB_SHA" ]] || exit 0
+          if [[ -n $PR_TOKEN ]]; then
+            [[ $PR_TOKEN == github_pat_* ]]
+            export GH_TOKEN="$PR_TOKEN"
+          fi
           cat > "$RUNNER_TEMP/translation-pr.md" <<EOF
           对齐上游界面词条：\`$SOURCE_SHA\`。仅变更缺失、修正或已删除的词条，并为新词库提高 APK 打包修订号。
 
           优先使用 OpenWrt 的准确匹配，剩余条目由 Copilot 生成，已检查格式和覆盖率。请人工核对译意后合并；此工作流不会自动合并，也不会发布缺译 APK。
           EOF
-          gh pr create --repo "$GITHUB_REPOSITORY" --base automation --head "$head" --draft \
-            --title '同步 QoSify 简体中文词库' --body-file "$RUNNER_TEMP/translation-pr.md" >> "$GITHUB_STEP_SUMMARY"
+          if gh pr create --repo "$GITHUB_REPOSITORY" --base automation --head "$BRANCH" --draft \
+              --title '同步 QoSify 简体中文词库' --body-file "$RUNNER_TEMP/translation-pr.md" \
+              >> "$GITHUB_STEP_SUMMARY" 2> "$RUNNER_TEMP/pr-error"; then
+            exit 0
+          fi
+          echo "已保存译文：[核对并创建 PR]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/automation...$BRANCH?expand=1)。" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z $PR_TOKEN ]] && grep -qiE '(not permitted to create|not allowed to create|Resource not accessible by integration)' "$RUNNER_TEMP/pr-error"; then
+            echo '::warning::Organization policy disallows Actions-created PRs. Use the compare link or configure a repository-limited PR token (README).'
+          else
+            cat "$RUNNER_TEMP/pr-error" >&2
+            exit 1
+          fi
 
   copilot-smoke:
     if: github.repository == 'yangxy126/luci-app-qosify' && github.ref == 'refs/heads/automation' && inputs.mode == 'copilot-smoke'
