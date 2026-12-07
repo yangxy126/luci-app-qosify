@@ -9,6 +9,9 @@ on:
 
 permissions: {}
 
+env:
+  SDK_CACHE_KEY: immortalwrt-sdk-25.12.2-x86-64-4d4631f134c2f27215a91aa7ef5bf9a01ea96c2450d3b8a5c38048c32462ac60
+
 concurrency:
   group: qosify-upstream-apk
   cancel-in-progress: false
@@ -52,9 +55,19 @@ jobs:
       - name: Install build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential clang flex bison g++ gawk gcc-multilib gettext libncurses-dev libssl-dev python3-setuptools rsync swig unzip zlib1g-dev zstd file fakeroot libelf-dev
+          sudo apt-get install -y --no-install-recommends aria2 build-essential clang flex bison g++ gawk gcc-multilib gettext libncurses-dev libssl-dev python3-setuptools rsync swig unzip zlib1g-dev zstd file fakeroot libelf-dev
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        id: sdk-cache
+        with:
+          key: ${{ env.SDK_CACHE_KEY }}
+          path: ${{ runner.temp }}/immortalwrt-sdk.tar.zst
       - name: Fetch and verify the official SDK
-        run: bash scripts/fetch-sdk.sh "$RUNNER_TEMP/sdk"
+        run: bash scripts/fetch-sdk.sh "$RUNNER_TEMP/sdk" "$RUNNER_TEMP/immortalwrt-sdk.tar.zst"
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        with:
+          key: ${{ env.SDK_CACHE_KEY }}
+          path: ${{ runner.temp }}/immortalwrt-sdk.tar.zst
       - name: Compile the LuCI APK only
         run: bash scripts/build-apk.sh upstream-source "$RUNNER_TEMP/sdk" "$RUNNER_TEMP/unsigned"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -80,8 +93,18 @@ jobs:
         with:
           name: unsigned-apk
           path: ${{ runner.temp }}/unsigned
-      - name: Obtain trusted host apk from the official SDK
-        run: bash scripts/fetch-sdk.sh "$RUNNER_TEMP/sdk"
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        id: sdk-cache
+        with:
+          key: ${{ env.SDK_CACHE_KEY }}
+          path: ${{ runner.temp }}/immortalwrt-sdk.tar.zst
+      - name: Install downloader if the SDK cache is absent
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends aria2
+      - name: Obtain trusted host apk from the verified SDK
+        run: bash scripts/fetch-sdk.sh "$RUNNER_TEMP/sdk" "$RUNNER_TEMP/immortalwrt-sdk.tar.zst"
       - name: Sign, verify and inspect the APK
         id: apk
         env:

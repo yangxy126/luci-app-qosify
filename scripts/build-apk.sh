@@ -7,7 +7,7 @@ out=$(realpath -m "$3")
 bash -n "$source_dir/qosify-luci.sh"
 cd "$sdk_dir"
 mkdir -p package/luci-app-qosify "$out"
-cp -- "$source_dir/Makefile" "$source_dir/qosify-luci.sh" package/luci-app-qosify/
+git -C "$source_dir" archive HEAD | tar -xf - -C package/luci-app-qosify
 ./scripts/feeds update -a
 ./scripts/feeds install luci-base qosify
 cat > .config <<'EOF'
