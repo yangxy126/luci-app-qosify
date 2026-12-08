@@ -15,6 +15,15 @@ def entry(msg, text='', plural=''):
 
 
 class TranslationTest(unittest.TestCase):
+    def test_display_name_only_changes_visible_labels(self):
+        source = """{"admin/network/qosify": {"title": "qosify"}}
+_('qosify'); _("qosify"); uci.get('qosify'); _('qosify service')
+"""
+        expected = source.replace('"title": "qosify"', '"title": "QoSify"').replace(
+            "_('qosify')", "_('QoSify')").replace('_("qosify")', '_("QoSify")')
+        self.assertEqual(i18n.display_name(source), expected)
+        self.assertEqual(i18n.display_name(expected), expected)
+
     def test_static_page_status_menu_acl_and_plural(self):
         files = {
             i18n.MAIN: "_('Interface'); N_(n, '%d rule', '%d rules');",

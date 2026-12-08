@@ -27,8 +27,16 @@ MARKUP = re.compile(r'<[^<>]*>|&(?:[a-zA-Z]+|#[0-9]+|#x[0-9a-fA-F]+);')
 HAN = re.compile(r'[\u3400-\u9fff]')
 
 
+def display_name(script):
+    # Brand only visible menu titles and exact LuCI translation calls; identifiers
+    # such as UCI, RPC, package names and URLs remain unchanged.
+    script = re.sub(r'("title"\s*:\s*")qosify(")', r'\g<1>QoSify\2', script)
+    return re.sub(r"""\b_\(\s*(['"])qosify\1\s*\)""",
+                  lambda m: m.group(0).replace('qosify', 'QoSify'), script)
+
+
 def extract_installer(source):
-    script = source.read_text(encoding='utf-8')
+    script = display_name(source.read_text(encoding='utf-8'))
     result = {}
     for path, target in HEREDOCS.items():
         # Match only the known literal heredocs. Fail closed if upstream changes
@@ -247,12 +255,18 @@ def cli():
         if cmd == 'update':
             sub.add_argument('offset', type=Path)
             sub.add_argument('--copilot', type=Path)
+    sub = commands.add_parser('brand-installer')
+    sub.add_argument('installer', type=Path)
     sub = commands.add_parser('bump-makefile')
     sub.add_argument('makefile', type=Path)
     sub.add_argument('offset', type=Path)
     sub = commands.add_parser('smoke-copilot')
     sub.add_argument('copilot', type=Path)
     args = parser.parse_args()
+    if args.cmd == 'brand-installer':
+        args.installer.write_text(display_name(args.installer.read_text(encoding='utf-8')),
+                                  encoding='utf-8', newline='\n')
+        return
     if args.cmd == 'bump-makefile':
         bump_makefile(args.makefile, args.offset)
         return
@@ -264,6 +278,8 @@ def cli():
         return
     files = ({name: (args.source / name).read_text(encoding='utf-8') for name in HEREDOCS}
              if args.cmd == 'check-apk' else extract_installer(args.source))
+    if args.cmd == 'check-apk' and json.loads(files[MENU])['admin/network/qosify']['title'] != 'QoSify':
+        raise ValueError('Packaged QoSify menu title is incorrect')
     template = messages(files)
     if args.cmd.startswith('check-'):
         check(template, args.catalog)

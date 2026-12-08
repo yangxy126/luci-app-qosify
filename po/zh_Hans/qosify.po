@@ -1256,8 +1256,8 @@ msgid ""
 msgstr ""
 "overhead_vlan \"%s\" 不是 0、1 或 2——qosify.init 没有添加 ether-vlan"
 
-msgid "qosify"
-msgstr "qosify"
+msgid "QoSify"
+msgstr "QoSify"
 
 msgid ""
 "qosify did not appear on ubus, so its config was not applied — press "
