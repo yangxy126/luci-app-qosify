@@ -5,6 +5,11 @@ on:
     # 09:17 Asia/Shanghai (01:17 UTC); Monday is the weekly build.
     - cron: '17 1 * * 0,2-6'
     - cron: '17 1 * * 1'
+  push:
+    branches: [automation]
+    paths:
+      - po/zh_Hans/qosify.po
+      - po/zh_Hans/release-offset
   workflow_dispatch:
     inputs:
       mode:
@@ -31,16 +36,19 @@ jobs:
       contents: write
     outputs:
       sha: ${{ steps.mirror.outputs.sha }}
+      build_requested: ${{ steps.mirror.outputs.build_requested }}
     steps:
       - name: Fast-forward main from upstream
         id: mirror
         env:
           GH_TOKEN: ${{ github.token }}
+          # Weekly build, manual build, or a reviewed catalog landing on automation.
+          BUILD_REQUESTED: ${{ github.event_name == 'push' || inputs.mode == 'build' || github.event.schedule == '17 1 * * 1' }}
         run: |
           gh api --method POST "repos/$GITHUB_REPOSITORY/merge-upstream" -f branch=main
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
           [[ $sha =~ ^[0-9a-f]{40}$ ]]
-          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+          printf 'sha=%s\nbuild_requested=%s\n' "$sha" "$BUILD_REQUESTED" >> "$GITHUB_OUTPUT"
 
   translation:
     needs: sync
@@ -53,6 +61,7 @@ jobs:
       PO: po/zh_Hans/qosify.po
     outputs:
       branch: ${{ steps.inspect.outputs.branch }}
+      pending: ${{ steps.inspect.outputs.pending }}
       proposal: ${{ steps.propose.outputs.proposal }}
       existing_branch: ${{ steps.inspect.outputs.existing_branch }}
     steps:
@@ -75,12 +84,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PYTHONDONTWRITEBYTECODE: '1'
+          BUILD_REQUESTED: ${{ needs.sync.outputs.build_requested }}
         run: |
           python3 -m unittest discover -s scripts -p 'test_*.py'
           python3 scripts/i18n.py inspect upstream-source/qosify-luci.sh "$PO" "$I18N_WORK"
           cat "$I18N_WORK/status" >> "$GITHUB_OUTPUT"
           source "$I18N_WORK/status"
           if [[ $pending == true ]]; then
+            if [[ $BUILD_REQUESTED == true ]]; then
+              echo 'APK build deferred: missing or changed translations must be reviewed and merged into automation. Merging a catalog change automatically requests a new build.' >> "$GITHUB_STEP_SUMMARY"
+            fi
             # The branch key changes only if the UI message set or base PO changes.
             # An open draft is already awaiting review; don't spend credits again.
             result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
@@ -219,8 +232,9 @@ jobs:
         run: python3 scripts/i18n.py smoke-copilot "$RUNNER_TEMP/qosify-copilot/node_modules/.bin/copilot"
 
   build:
-    if: inputs.mode == 'build' || github.event.schedule == '17 1 * * 1'
-    needs: sync
+    # Run only with a complete catalog from the event commit. Never build a draft proposal.
+    if: needs.sync.outputs.build_requested == 'true' && needs.translation.outputs.pending == 'false'
+    needs: [sync, translation]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
