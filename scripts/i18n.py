@@ -209,7 +209,20 @@ def copilot(rows, executable):
                               '--no-color', '--silent', '--stream=off', '--log-level=none', '-p', prompt],
                              cwd=directory, env=env, timeout=120, capture_output=True, encoding='utf-8')
     if run.returncode:
-        raise ValueError('Copilot CLI failed (check token, included quota and CLI availability); no translation was written')
+        # The CLI can echo prompts or credentials. Report only known error types.
+        output = (run.stderr + '\n' + run.stdout).lower()
+        option = re.search(r'(?:unknown|unrecognized|invalid) option\s+[\'\"]?(--[a-z-]+)', output)
+        if option:
+            reason = f'unsupported CLI option {option[1]}'
+        elif re.search(r'budget|quota|credits? exhausted|spending limit|usage limit|\b402\b|\b429\b', output):
+            reason = 'Copilot usage was blocked by a quota, budget, or rate limit'
+        elif re.search(r'\b401\b|\b403\b|unauthorized|forbidden|not authenticated|authentication|permission|invalid token', output):
+            reason = 'Copilot rejected authentication or access'
+        elif re.search(r'subscription|not entitled|not available|access denied', output):
+            reason = 'the account or plan does not have access to Copilot CLI'
+        else:
+            reason = f'Copilot CLI exited with code {run.returncode}'
+        raise ValueError(f'{reason}; no translation was written')
     return parse_reply(run.stdout, rows)
 
 

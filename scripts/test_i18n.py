@@ -98,7 +98,9 @@ _('qosify'); _("qosify"); uci.get('qosify'); _('qosify service')
                  'GH_TOKEN': 'not-for-copilot', 'OPENWRT_APK_SIGNING_KEY_20261207': 'not-for-copilot'}
         with patch.dict(i18n.os.environ, dummy), patch.object(i18n.subprocess, 'run') as run:
             run.return_value.returncode = 1
-            with self.assertRaisesRegex(ValueError, 'no translation was written'):
+            run.return_value.stderr = 'Authentication failed: 401 github_pat_placeholder'
+            run.return_value.stdout = ''
+            with self.assertRaisesRegex(ValueError, '^Copilot rejected authentication or access; no translation was written$'):
                 i18n.copilot(rows, Path('copilot'))
             self.assertNotIn('GH_TOKEN', run.call_args.kwargs['env'])
             self.assertNotIn('OPENWRT_APK_SIGNING_KEY_20261207', run.call_args.kwargs['env'])
