@@ -3,8 +3,9 @@
 此仓库是 [choppyc79/luci-app-qosify](https://github.com/choppyc79/luci-app-qosify) 的 fork。源码见本仓库的 [`main`](../../tree/main) 分支；默认分支 `automation` 保存流水线、公钥和简体中文打包覆盖。
 
 - GitHub Actions 每天北京时间 09:17 将 `main` 快进到上游 `main`。不要直接向镜像分支提交；分支发生分叉时同步会报错，不会强推覆盖。
+- 如果上游修改工作流文件，GitHub 可能拒绝 Actions 的快进请求。用有工作流写入权限的仓库维护者账号在 GitHub 执行「Sync fork」，然后重新运行构建。
 - 每周一北京时间 09:17、在 Actions 手动运行，或词库审核合并到 `automation` 后，用固定校验和的 ImmortalWrt 25.12.2 x86/64 SDK 为镜像提交编译 `noarch` 的 LuCI APK。签名在没有执行上游构建脚本的独立任务中完成，并用本仓库公钥验签。私钥存于 Actions Secret `OPENWRT_APK_SIGNING_KEY_20261207`。
-- 上游 Makefile 的暂存目录变量若仍需修正，构建时只在 SDK 副本应用[打包补丁](patches/stage-under-build-root.patch)，不改镜像源码。
+- 构建时在 SDK 副本应用[中文打包补丁](patches/bundle-zh-cn.patch)，将简体中文词库及注册脚本随 APK 安装。
 - 主 APK 内置[简体中文词库](po/zh_Hans/qosify.po)。构建使用 LuCI 的 `po2lmo` 编译词库，解包确认其随 APK 交付，并比对页面与菜单/ACL 的翻译键。已打包的词库与界面必须完全对齐，才会签名发布。翻译 PR 会增加 `po/zh_Hans/release-offset`，使新词库有独立 APK 修订号。
 - 同一上游提交、同一包版本和签名密钥只发布一次；没有上游变更时仍会重编并验签。新版 Release 上传一个 `.apk`、共用公钥及 `SHA256SUMS`，不构建 IPK、固件或 `qosify` 核心。GitHub 自动生成的源码归档不属于发布附件。
 - GitHub 公共仓库长期无活动（60 天）时可能自动停用定时任务；可在 Actions 手动重新启用并运行。
