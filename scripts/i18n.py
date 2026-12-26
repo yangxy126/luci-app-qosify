@@ -205,7 +205,9 @@ def copilot(rows, executable):
         env.update(COPILOT_GITHUB_TOKEN=token, HOME=directory, XDG_CONFIG_HOME=directory)
         run = subprocess.run([str(executable.resolve()), '--no-auto-update', '--disable-builtin-mcps',
                               '--no-custom-instructions', '--no-ask-user', '--model=auto',
-                              '--available-tools=qosify_no_tools', '--deny-tool=*', '--sync-session=off',
+                              '--available-tools=qosify_no_tools', '--deny-tool=shell', '--deny-tool=read',
+                              '--deny-tool=write', '--deny-tool=memory', '--deny-tool=url',
+                              '--disallow-temp-dir', '--sync-session=off',
                               '--no-color', '--silent', '--stream=off', '--log-level=none', '-p', prompt],
                              cwd=directory, env=env, timeout=120, capture_output=True, encoding='utf-8')
     if run.returncode:
