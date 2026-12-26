@@ -41,8 +41,7 @@ def extract_installer(source):
     for path, target in HEREDOCS.items():
         # Match only the known literal heredocs. Fail closed if upstream changes
         # its generation layout; never run the installer or any of its commands.
-        writer = r'(?:cat|' + re.escape('sed "s/@VERSION@/$VERSION/"') + ')' if path == MAIN else 'cat'
-        start = re.compile(r'^\s*' + writer + r' > "' + re.escape(target) + r'" << \'([A-Z]+)\'[^\n]*\n', re.M)
+        start = re.compile(r'^\s*cat > "' + re.escape(target) + r'" << \'([A-Z]+)\'[^\n]*\n', re.M)
         matches = list(start.finditer(script))
         if len(matches) != 1:
             raise ValueError(f'Expected one literal heredoc for {path}; review the upstream installer layout')
@@ -214,8 +213,7 @@ def render(catalog, template, replacements, removed):
     kept = []
     for block in blocks:
         entries = list(polib.pofile(block + '\n', encoding='utf-8'))
-        if not any(entry.msgid in replacements or (not entry.obsolete and entry.msgid in drop)
-                   for entry in entries):
+        if not any(not entry.obsolete and entry.msgid in drop for entry in entries):
             kept.append(block)
         elif len(entries) != 1:
             raise ValueError('Catalog entries must be separated by blank lines')

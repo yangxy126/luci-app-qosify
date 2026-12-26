@@ -12,6 +12,18 @@ git -C "$source_dir" archive HEAD | tar -xf - -C package/luci-app-qosify
 python3 "$automation_dir/scripts/i18n.py" brand-installer package/luci-app-qosify/qosify-luci.sh
 (cd package/luci-app-qosify; git apply "$automation_dir/patches/bundle-zh-cn.patch")
 python3 "$automation_dir/scripts/i18n.py" bump-makefile package/luci-app-qosify/Makefile "$automation_dir/po/zh_Hans/release-offset"
+# OpenWrt evaluates the recipe twice. Preserve the shell's staging-root
+# variable through both make expansions without altering the upstream mirror.
+fix="$automation_dir/patches/stage-under-build-root.patch"
+(
+  cd package/luci-app-qosify
+  if git apply --check "$fix"; then
+    git apply "$fix"
+  elif ! git apply --reverse --check "$fix"; then
+    echo '::error::Upstream Build/Compile changed; review the staging-root patch.'
+    exit 1
+  fi
+)
 ./scripts/feeds update -a
 ./scripts/feeds install luci-base qosify
 # Use the SDK's LuCI host compiler and standard zh-cn catalog naming.

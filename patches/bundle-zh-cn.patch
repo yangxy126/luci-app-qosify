@@ -1,9 +1,13 @@
 diff --git a/Makefile b/Makefile
 --- a/Makefile
 +++ b/Makefile
-@@ -76,2 +76,5 @@
- 	echo /etc/qosify > $(1)/lib/upgrade/keep.d/luci-app-qosify
+@@ -61,6 +61,9 @@ define Package/luci-app-qosify/install
+ 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/root/www/luci-static/resources/view/qosify/main.js $(1)/www/luci-static/resources/view/qosify/
+ 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/root/www/luci-static/resources/view/qosify/qosify.css $(1)/www/luci-static/resources/view/qosify/
+ 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/root/www/luci-static/resources/view/status/include/75_qosify.js $(1)/www/luci-static/resources/view/status/include/
 +	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/i18n $(1)/etc/uci-defaults
 +	$(INSTALL_DATA) ./qosify.zh-cn.lmo $(1)/usr/lib/lua/luci/i18n/
 +	$(INSTALL_DATA) ./register-zh-cn $(1)/etc/uci-defaults/40-qosify-zh-cn
  endef
+
+ define Package/luci-app-qosify/postinst

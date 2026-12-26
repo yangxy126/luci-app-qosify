@@ -1,0 +1,24 @@
+diff --git a/Makefile b/Makefile
+index f1952ff..9a6acac 100644
+--- a/Makefile
++++ b/Makefile
+@@ -35,13 +35,13 @@ endef
+ # its target directories redirected into a staging root.
+ define Build/Compile
+ 	( set -e; cd $(PKG_BUILD_DIR); \
+-		R=$(PKG_BUILD_DIR)/root; rm -rf $$R; \
++		R=$(PKG_BUILD_DIR)/root; rm -rf $$$$R; \
+ 		. ./qosify-luci.sh >/dev/null; \
+-		MENU_DIR=$$R/usr/share/luci/menu.d; \
+-		ACL_DIR=$$R/usr/share/rpcd/acl.d; \
+-		VIEW_DIR=$$R/www/luci-static/resources/view/qosify; \
+-		STATUS_DIR=$$R/www/luci-static/resources/view/status/include; \
+-		TPL_DIR=$$R/usr/share/qosify-luci; \
++		MENU_DIR=$$$$R/usr/share/luci/menu.d; \
++		ACL_DIR=$$$$R/usr/share/rpcd/acl.d; \
++		VIEW_DIR=$$$$R/www/luci-static/resources/view/qosify; \
++		STATUS_DIR=$$$$R/www/luci-static/resources/view/status/include; \
++		TPL_DIR=$$$$R/usr/share/qosify-luci; \
+ 		install_templates >/dev/null; \
+ 		install_menu >/dev/null; \
+ 		install_acl >/dev/null; \
