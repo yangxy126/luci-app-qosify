@@ -49,22 +49,12 @@ msgstr ""
 "部分活跃，但没有流量被整形"
 
 #, c-format
-msgid "%s \"%s\" is not a whole number — tc refuses the qdisc"
-msgstr "%s \"%s\" 不是整数 —— tc 拒绝 qdisc"
-
-#, c-format
 msgid "%s (current)"
 msgstr "%s (当前)"
 
 #, c-format
 msgid "%s (from bandwidth)"
 msgstr "%s (来自带宽)"
-
-#, c-format
-msgid ""
-"%s and %s are replaced with the templates shipped by the qosify package, "
-"and shaping is left disabled."
-msgstr "qosify 包内置的模板替换了 %s 和 %s，流量整形被禁用。"
 
 #, c-format
 msgid ""
@@ -89,20 +79,8 @@ msgid ""
 msgstr "%s 自该编辑器加载以来已更改。立刻保存会丢弃这些更改。"
 
 #, c-format
-msgid ""
-"%s is %d bytes on disk but was never loaded into the editor — refusing to "
-"truncate it. Reload the page first."
-msgstr "%s 在磁盘上大小为 %d 字节— 拒绝截断它。请先重新加载页面。"
-
-#, c-format
 msgid "%s is a list in this section — edit %s directly"
 msgstr "%s 是该部分的一个列表 — 直接编辑 %s"
-
-#, c-format
-msgid ""
-"%s is not in the defaults list — qosify does not load it, so the Rules "
-"tab has no effect"
-msgstr "%s 不在默认列表中— qosify 不加载它，因此规则标签页无效果"
 
 #, c-format
 msgid "%s is not one plain statement in this section — edit %s directly"
@@ -113,10 +91,6 @@ msgid ""
 "%s is set to \"%s\" — qosify converts it with atoi(), so anything but a "
 "non-zero number means off"
 msgstr "%s 设为 \"%s\" — qosify 用 atoi() 转换它，因此仅非零数字表示开启"
-
-#, c-format
-msgid "%s quick settings"
-msgstr "%s 快速设置"
 
 #, c-format
 msgid "%s uploaded, qosify reloaded."
@@ -171,12 +145,6 @@ msgstr ""
 
 #, c-format
 msgid ""
-"%s: %s cannot be checked — write it as one plain or fully quoted value, "
-"with no backslash"
-msgstr "%s: 无法检查 %s— 将其写成纯文本或前后带引号的值，没有反斜杠"
-
-#, c-format
-msgid ""
 "%s: %s may only contain letters, digits, spaces, dots, underscores and "
 "hyphens — qosify 143d71d (snapshots) drops it otherwise, and 24.10 and "
 "25.12 paste it into a tc command run with sh -c as root"
@@ -205,9 +173,6 @@ msgstr "已存在一个配置默认部分。"
 msgid "A section name may only contain letters, digits and underscores."
 msgstr "部分名称只能含字母、数字和下划线。"
 
-msgid "Action"
-msgstr "操作"
-
 msgid "Active"
 msgstr "活动"
 
@@ -217,15 +182,6 @@ msgstr "添加"
 #, c-format
 msgid "Add failed: %s"
 msgstr "添加失败：%s"
-
-msgid ""
-"Added to the running qosify at once and not saved: an entry expires after "
-"its timeout (the defaults timeout when left empty) and a qosify restart "
-"drops it. One on a match from the rules file overrides it until then."
-msgstr ""
-"立即添加到正在运行的 qosify 中，但不会保存：条目会在超时后失效（留空时使用"
-"默认超时时间），重启 qosify 也会使其失效。在此期间，如果规则文件中存在匹配"
-"项，则以规则文件中的规则为准。"
 
 msgid ""
 "Adds a line to the editor below; Save & Apply writes it to the rules "
@@ -248,10 +204,6 @@ msgstr "当 overhead_type 为手动时添加 overhead <bytes>"
 msgid "Advanced"
 msgstr "高级"
 
-#, c-format
-msgid "An empty %s stops all shaping. Continue?"
-msgstr "一个空的 %s 停止所有整形。继续吗？"
-
 msgid "Automatic download rate"
 msgstr "自动下载速率"
 
@@ -263,9 +215,6 @@ msgstr "自启动状态未知 — rpcd 未应答"
 
 msgid "Available"
 msgstr "可用"
-
-msgid "Backup"
-msgstr "备份"
 
 msgid ""
 "Bandwidth for both directions, where bandwidth_up or bandwidth_down is "
@@ -314,9 +263,6 @@ msgstr "取消"
 msgid "Check Devices"
 msgstr "检查设备"
 
-msgid "Choose file…"
-msgstr "选择文件…"
-
 msgid "Classes"
 msgstr "类"
 
@@ -324,39 +270,14 @@ msgstr "类"
 msgid "Cleanup exited with code %d"
 msgstr "清理已退出，代码 %d"
 
-msgid "Clear"
-msgstr "清除"
-
-msgid "Clear configuration"
-msgstr "配置清理"
-
-msgid "Clear editor"
-msgstr "清理编辑器"
-
-msgid "Click to disable autostart"
-msgstr "单击以禁用自启动"
-
-msgid "Click to enable autostart"
-msgstr "单击启用自启动"
-
 msgid "Common CAKE options"
 msgstr "常见 CAKE 选项"
 
 msgid "Config"
 msgstr "配置"
 
-msgid "Config cleared, qosify stopped."
-msgstr "已清空配置，qosify 已停止。"
-
-msgid "Config cleared."
-msgstr "配置已清理。"
-
 msgid "Config saved"
 msgstr "配置已保存"
-
-#, c-format
-msgid "Config: %s"
-msgstr "配置：%s"
 
 msgid "Continue"
 msgstr "继续"
@@ -427,22 +348,6 @@ msgstr "动态添加条目的默认超时"
 msgid "Defaults"
 msgstr "默认"
 
-msgid ""
-"Defaults qosify applies when a key is absent — interface: mode diffserv4, "
-"ingress 1, egress 1, nat 1, host_isolate 1, autorate_ingress 0, "
-"multiqueue 0. device: identical except nat 0. defaults: timeout 3600, "
-"dscp_default_tcp/udp CS0, dscp_prio/dscp_bulk/dscp_icmp unset, "
-"bulk_trigger_pps/bulk_trigger_timeout/prio_max_avg_pkt_len 0 (disabled)."
-msgstr ""
-"没有 key 时应用默认的 qosify —— 接口：mode diffserv4, ingress 1, egress "
-"1, nat 1, host_isolate 1, autorate_ingress 0, multiqueue 0。设备：除 nat "
-"0 外都一样。默认：timeout 3600, dscp_default_tcp/udp CS0, dscp_prio/"
-"dscp_bulk/dscp_icmp unset, bulk_trigger_pps/bulk_trigger_timeout/"
-"prio_max_avg_pkt_len 0 (disabled)。"
-
-msgid "Description"
-msgstr "描述"
-
 msgid "Device"
 msgstr "设备"
 
@@ -474,9 +379,6 @@ msgstr "下载带宽"
 msgid "Download shaping"
 msgstr "下载整形"
 
-msgid "Download the current files from the router."
-msgstr "从路由器下载当前文件。"
-
 msgid "Dynamic Entries"
 msgstr "动态条目"
 
@@ -494,14 +396,6 @@ msgstr "CAKE 出站选项"
 
 msgid "Empty file"
 msgstr "空文件"
-
-msgid ""
-"Empty the config editor? Nothing is written until you click Save & Apply."
-msgstr "清空配置编辑器？单击保存并应用前不会写入任何东西。"
-
-msgid ""
-"Empty the rules editor? Nothing is written until you click Save & Apply."
-msgstr "清空规则编辑器？单击保存并应用前不会写入任何东西。"
 
 msgid "Enable CAKE NAT host detection via conntrack"
 msgstr "通过 conntrack 启用 CAKE NAT 主机检测"
@@ -570,27 +464,9 @@ msgstr ""
 msgid "Error: name must be a device or interface name"
 msgstr "错误：名称必须是设备或接口名"
 
-msgid "Error: overhead must be a whole number of bytes"
-msgstr "错误：开销必须是整数字节"
-
-msgid "Error: overhead_mpu must be a whole number of bytes"
-msgstr "错误：overhead_mpu 必须是整数字节"
-
 #, c-format
 msgid "Error: qosify drops a name longer than %d characters"
 msgstr "错误：qosify 丢弃了一个超过 %d 个字符的名称"
-
-msgid "Errors:"
-msgstr "错误："
-
-msgid ""
-"Every shaped section is looked up again, one whose device now exists is "
-"started and one whose device has gone is stopped. Nothing is reported "
-"back by the call — the result shows in the Service table on the Overview "
-"tab."
-msgstr ""
-"会再次查询每个已整形的部分，设备现在存在的部分将被启动，设备已消失的部分被"
-"停止。调用不会回报任何信息—结果显示在“概况”标签页上的“服务”表格中。"
 
 msgid "File"
 msgstr "文件"
@@ -598,17 +474,11 @@ msgstr "文件"
 msgid "File changed on disk"
 msgstr "文件在磁盘上已更改"
 
-msgid "File too large (max 64KB)"
-msgstr "文件太大（最大 64KB）"
-
 msgid "Files"
 msgstr "文件"
 
 msgid "Found (empty or invalid)"
 msgstr "已找到（空或无效）"
-
-msgid "Grant access to LuCI app qosify"
-msgstr "允许访问 LuCI 的 qosify 应用"
 
 msgid "Host isolation"
 msgstr "主机隔离"
@@ -624,9 +494,6 @@ msgstr "入口 CAKE 选项"
 
 msgid "Interface"
 msgstr "接口"
-
-msgid "Like dns:... but only matches cname entries"
-msgstr "类似 dns:... 但只匹配 cname 条目"
 
 #, c-format
 msgid ""
@@ -653,19 +520,8 @@ msgstr "映射文件语法"
 msgid "Mapping files reloaded."
 msgstr "已重新加载映射文件。"
 
-#, c-format
-msgid ""
-"Match not loaded by qosify on line %s — ports 1-%d, one IPv4/IPv6 address "
-"(no CIDR or %%zone), or dns:, dns_c:, dns_q:"
-msgstr ""
-"qosify 未加载第 %s 行的匹配规则。请使用 1–%d 的端口、单个 IPv4/IPv6 地址"
-"（不支持 CIDR 或 %%zone 后缀），或 dns:、dns_c:、dns_q: 规则"
-
 msgid "Maximum average packet length for marking a flow as priority"
 msgstr "将数据流标记为优先的最大平均数据包长度"
-
-msgid "Measure"
-msgstr "测量"
 
 msgid "Minimum packet unit (MPU)"
 msgstr "最小数据包单位（MPU）"
@@ -717,12 +573,6 @@ msgstr "未定义类。先在配置标签页中添加类。"
 msgid "No dynamic entries."
 msgstr "无动态条目."
 
-msgid "No file selected"
-msgstr "未选中文件"
-
-msgid "No files selected."
-msgstr "未选中文件。"
-
 msgid "No output."
 msgstr "无输出。"
 
@@ -767,16 +617,6 @@ msgstr "概览"
 msgid "Overwrite"
 msgstr "覆盖"
 
-msgid "Overwrite config files"
-msgstr "覆盖配置文件"
-
-msgid ""
-"POSIX.2 extended regular expression for matching hostnames. Only works if "
-"dns lookups are passed to qosify via the add_dns_host ubus call."
-msgstr ""
-"用于匹配主机名的 POSIX.2 扩展正则表达式。仅在通过 add_dns_host ubus 调用"
-"将 dns 查询传递到 qosify 时生效。"
-
 msgid "Packets"
 msgstr "数据包"
 
@@ -803,9 +643,6 @@ msgstr "快速添加：%s"
 msgid "Range start must not exceed end."
 msgstr "范围开头不能超过结尾。"
 
-msgid "Re-check devices"
-msgstr "重新检查设备"
-
 msgid "Re-checking devices..."
 msgstr "正在重新检查设备…"
 
@@ -814,9 +651,6 @@ msgstr "只重新读取映射文件"
 
 msgid "Re-reading the mapping files..."
 msgstr "正在重新读取映射文件…"
-
-msgid "Re-runs the daemon's own device pass."
-msgstr "重新运行 daemon 程序自己的设备直通。"
 
 msgid "Read error"
 msgstr "读取错误"
@@ -847,9 +681,6 @@ msgstr "删除"
 msgid "Remove failed: %s"
 msgstr "删除失败：%s"
 
-msgid "Replaced with"
-msgstr "已替换为"
-
 msgid "Requires write access."
 msgstr "需要写入权限。"
 
@@ -875,24 +706,11 @@ msgstr "正在重置"
 msgid "Restart"
 msgstr "重启"
 
-msgid "Restore"
-msgstr "恢复"
-
-msgid "Restore qosify defaults. Shaping is left disabled."
-msgstr "恢复 qosify 默认值。流量整形将被禁用。"
-
 msgid "Restoring defaults..."
 msgstr "正在恢复默认值…"
 
 msgid "Rules"
 msgstr "规则"
-
-msgid "Rules saved"
-msgstr "规则已保存"
-
-#, c-format
-msgid "Rules: %s"
-msgstr "规则：%s"
 
 msgid "Running & Shaping"
 msgstr "正在运行和流量整形"
@@ -990,17 +808,6 @@ msgid ""
 msgstr "无法加载 qosify UCI 配置 —— 类和接口列表可能不完整。"
 
 msgid ""
-"The selected files replace the ones on the router and qosify is reloaded."
-msgstr "所选文件替换路由器上的文件，重新加载了 qosify。"
-
-msgid ""
-"The selected files replace the ones on the router and qosify is reloaded. "
-"Download a backup from this tab first if you need one."
-msgstr ""
-"所选文件替换路由器上的文件，重新加载了 qosify。如果需要备份，请先从此标签"
-"页下载一个备份。"
-
-msgid ""
 "Time below bulk_trigger_pps threshold until a bulk flow mark is removed"
 msgstr "低于 bulk_trigger_pps 阈值多少时间删除大流量记号"
 
@@ -1026,9 +833,6 @@ msgstr "未知"
 msgid "Unknown class/DSCP target: %s"
 msgstr "未知类/DSCP 目标：%s"
 
-msgid "Unticked sets disabled 1 and qosify skips this section."
-msgstr "未勾选的集合禁用了 1，qosify 跳过此部分。"
-
 msgid "Uplink bandwidth (same format as tc)"
 msgstr "上行链路带宽（和 tc 格式一样）"
 
@@ -1049,10 +853,6 @@ msgstr "上传并应用"
 
 msgid "Upload bandwidth"
 msgstr "上传带宽"
-
-#, c-format
-msgid "Upload error: %s"
-msgstr "上传错误：%s"
 
 #, c-format
 msgid "Upload failed: %s"
@@ -1083,9 +883,6 @@ msgstr "警告：%s 但 qosify 未在整形流量 — 检查状态标签页。"
 
 msgid "Working"
 msgstr "工作中"
-
-msgid "Write empty file"
-msgstr "写空文件"
 
 msgid "Writing config and reloading qosify..."
 msgstr "正在写入配置并重新加载 qosify…"
@@ -1130,14 +927,6 @@ msgstr ""
 "0。"
 
 #, c-format
-msgid "device %s"
-msgstr "%s 设备"
-
-#, c-format
-msgid "device: %s, ingress: %s, egress: %s"
-msgstr "设备：%s，入站：%s，出站：%s"
-
-#, c-format
 msgid ""
 "disabled is set to \"%s\" — config_get_bool does not recognise that, so "
 "the section stays enabled"
@@ -1166,10 +955,6 @@ msgstr "入站 %s，出站 %s"
 
 msgid "ingress and egress are both 0 — nothing is shaped"
 msgstr "出入站均为 0 — 没有流量被整形"
-
-#, c-format
-msgid "interface %s"
-msgstr "接口 %s"
 
 msgid "match"
 msgstr "匹配"
@@ -1273,14 +1058,8 @@ msgstr "qosify 未在运行。从概况标签页启动。"
 msgid "qosify is still running — leaving the qdiscs alone"
 msgstr "qosify 仍在运行 —— 别动 qdiscs"
 
-msgid "qosify package template"
-msgstr "qosify 包模板"
-
 msgid "qosify reports packets only per class."
 msgstr "qosify 只按照类报告数据包。"
-
-msgid "qosify-status"
-msgstr "qosify-status"
 
 msgid "qosify-status returned no output."
 msgstr "qosify-status 未返回输出。"
@@ -1300,15 +1079,6 @@ msgstr "部分名称"
 
 msgid "section type"
 msgstr "部分类型"
-
-msgid "share"
-msgstr "占比"
-
-msgid "timeout must be a whole number of seconds above 0."
-msgstr "超时时间必须是大于 0 的整数秒。"
-
-msgid "total"
-msgstr "总计"
 
 msgid "unlimited"
 msgstr "无限制"
@@ -1446,9 +1216,6 @@ msgstr "是"
 #~ "Editors reloaded from disk — unsaved editor changes were discarded."
 #~ msgstr "从磁盘重新加载了编辑器 — 未保存的编辑器更改被丢弃。"
 
-#~ msgid "Egress"
-#~ msgstr "出站"
-
 #~ msgid "Egress Options"
 #~ msgstr "出站选项"
 
@@ -1481,9 +1248,6 @@ msgstr "是"
 
 #~ msgid "IPv6 address"
 #~ msgstr "IPv6 地址"
-
-#~ msgid "Ingress"
-#~ msgstr "入站"
 
 #~ msgid "Ingress Options"
 #~ msgstr "入站选项"
@@ -1652,3 +1416,823 @@ msgstr "是"
 
 #~ msgid "used only when Overhead Type is manual"
 #~ msgstr "只在开销类型是手动时使用"
+
+#, javascript-format
+msgid "%d entries"
+msgstr "%d 条记录"
+
+#, javascript-format
+msgid "%d entries, scroll for more"
+msgstr "%d 条记录，滚动查看更多"
+
+#, javascript-format
+msgid "%d min"
+msgstr "%d 分钟"
+
+#, javascript-format
+msgid "%d of %d loaded"
+msgstr "已加载 %d 条，共 %d 条"
+
+#, javascript-format
+msgid "%dm %ds ago"
+msgstr "%d 分 %d 秒前"
+
+#, javascript-format
+msgid "%ds ago"
+msgstr "%d 秒前"
+
+#, javascript-format
+msgid "%s \"%s\" is not a whole number from %d to %d — tc refuses the qdisc"
+msgstr "%s 的值“%s”不是 %d 到 %d 之间的整数，tc 会拒绝此队列规则"
+
+#, javascript-format
+msgid "%s %s exited with code %d"
+msgstr "%s %s 退出，退出码为 %d"
+
+#, javascript-format
+msgid "%s already exists."
+msgstr "%s 已存在。"
+
+#, javascript-format
+msgid ""
+"%s and %s are replaced with the templates shipped by the qosify package, and"
+" shaping is left disabled. Only %s is loaded afterwards; other rules files "
+"stay on disk, not active."
+msgstr "%s 和 %s 将替换为 qosify 软件包提供的模板，流量整形保持关闭。之后只加载 %s，其他规则文件仍保存在磁盘上。"
+
+#, javascript-format
+msgid ""
+"%s cannot be made the active rule set: use only letters, digits, space and ."
+" _ + - in the file name."
+msgstr "无法启用 %s。文件名只能包含字母、数字、空格和 . _ + -。"
+
+#, javascript-format
+msgid "%s changed again on disk. Review the file and try saving again."
+msgstr "磁盘上的 %s 再次发生变化。请核对文件后重新保存。"
+
+#, javascript-format
+msgid "%s could not be checked for changes: %s"
+msgstr "无法检查 %s 是否有改动：%s"
+
+#, javascript-format
+msgid ""
+"%s could not be loaded, so quick settings cannot be saved over it. Fix it on"
+" the Config tab or reload the page."
+msgstr "无法加载 %s，快速设置无法覆盖该文件。请在“配置”页签修复，或重新加载页面。"
+
+#, javascript-format
+msgid "%s could not be read. Editing is disabled."
+msgstr "无法读取 %s，已禁用编辑。"
+
+#, javascript-format
+msgid "%s deleted."
+msgstr "已删除 %s。"
+
+#, javascript-format
+msgid ""
+"%s has changed since this page was loaded. Saving now sets every quick "
+"setting back to what the form shows."
+msgstr "加载页面后 %s 已有改动。现在保存会将所有快速设置改为表单中显示的值。"
+
+#, javascript-format
+msgid ""
+"%s holds no rules, so with it active qosify treats all traffic as the "
+"default class. Save it anyway?"
+msgstr "%s 不含规则。启用后，qosify 会将所有流量归入默认类别。仍要保存吗？"
+
+#, javascript-format
+msgid "%s is a reserved name."
+msgstr "%s 是保留名称。"
+
+#, javascript-format
+msgid ""
+"%s is deleted from the router and cannot be restored. Download it first if "
+"you need a copy."
+msgstr "%s 将从路由器上删除，无法恢复。如需保留副本，请先下载。"
+
+#, javascript-format
+msgid "%s is in the ZIP more than once."
+msgstr "ZIP 中有多个同名的 %s。"
+
+#, javascript-format
+msgid "%s is in the file more than once — edit %s directly"
+msgstr "%s 在文件中出现多次，请直接编辑 %s"
+
+#, javascript-format
+msgid "%s is no longer on the router."
+msgstr "路由器上已没有 %s。"
+
+#, javascript-format
+msgid ""
+"%s is not the active rule set, so qosify skips it. Save & Apply with the box"
+" ticked to switch to it."
+msgstr "%s 当前未启用，qosify 会跳过此文件。勾选启用选项后点“保存并应用”即可切换。"
+
+#, javascript-format
+msgid "%s is now the active rule set."
+msgstr "已启用规则集 %s。"
+
+#, javascript-format
+msgid "%s is the active rules file"
+msgstr "%s 是当前启用的规则文件"
+
+#, javascript-format
+msgid "%s is the base set and cannot be deleted"
+msgstr "%s 是基础规则集，无法删除"
+
+#, javascript-format
+msgid "%s now"
+msgstr "当前%s"
+
+#, javascript-format
+msgid "%s restored, qosify reloaded."
+msgstr "已还原 %s，并重新加载 qosify。"
+
+#, javascript-format
+msgid "%s restored."
+msgstr "已还原 %s。"
+
+#, javascript-format
+msgid "%s saved. It is not the active rule set, so qosify was not reloaded."
+msgstr "已保存 %s。该规则集未启用，无需重新加载 qosify。"
+
+#, javascript-format
+msgid "%s uploaded."
+msgstr "已上传 %s。"
+
+#, javascript-format
+msgid "%s uploaded. It is not active yet: use Make active to load it."
+msgstr "已上传 %s。该文件尚未启用，点“启用”即可加载。"
+
+#, javascript-format
+msgid "%s was deleted, but qosify could not apply it: %s"
+msgstr "已删除 %s，但 qosify 无法应用改动：%s"
+
+#, javascript-format
+msgid "%s was saved but the rest was not, and qosify was not reloaded: %s"
+msgstr "已保存 %s，其余文件未保存，qosify 未重新加载：%s"
+
+#, javascript-format
+msgid "%s was saved, but qosify could not apply it: %s"
+msgstr "已保存 %s，但 qosify 无法应用改动：%s"
+
+#, javascript-format
+msgid ""
+"%s: \"%s\" is refused by uci or cannot be checked — use config, option or "
+"list, names of letters, digits and _ not shared by two section types, and "
+"one plain or fully quoted value with no backslash"
+msgstr ""
+"%s：“%s”被 uci 拒绝或无法检查。请使用 config、option 或 list；名称只能包含字母、数字和 "
+"_，不可由两种配置段类型共用；值只能是一个普通值或完整的引号字符串，且不含反斜杠"
+
+#, javascript-format
+msgid "%s: %s"
+msgstr "%s：%s"
+
+#, javascript-format
+msgid ""
+"%s: %s \"%s\" is not a class, codepoint or 0-63 — qosify turns off dscp_prio"
+" and dscp_bulk detection for this class"
+msgstr ""
+"%s：%s 的值“%s”既不是类别或码点，也不在 0–63 内，qosify 会停用该类别的 dscp_prio 和 dscp_bulk 检测"
+
+#, javascript-format
+msgid ""
+"%s: %s \"%s\" marks nothing — in qosify only a class name here marks the "
+"traffic no rule matches"
+msgstr "%s：%s 的值“%s”不会标记流量。此处只有填入类别名，qosify 才会标记未命中规则的流量"
+
+#, javascript-format
+msgid ""
+"%s: %s %s is not from 0 to %d — qosify cuts it to a different value or "
+"ignores it"
+msgstr "%s：%s 的值 %s 不在 0 到 %d 之间，qosify 会截断或忽略该值"
+
+#, javascript-format
+msgid ""
+"%s: %s is set without %s — qosify then leaves matching packets unmarked"
+msgstr "%s：设置了 %s，但缺少 %s，qosify 不会标记匹配的数据包"
+
+#, javascript-format
+msgid ""
+"%s: timeout %s is above %d — the timer in qosify overflows and the daemon "
+"can hang"
+msgstr "%s：超时值 %s 超过 %d，会导致 qosify 计时器溢出，进程可能卡住"
+
+msgid "(this qosify build does not honour the +)"
+msgstr "（此 qosify 版本不支持 +）"
+
+#, javascript-format
+msgid "-%dm"
+msgstr "-%d 分钟"
+
+#, javascript-format
+msgid "-%ds"
+msgstr "-%d 秒"
+
+msgid "1 min"
+msgstr "1 分钟"
+
+msgid "Actions"
+msgstr "操作"
+
+msgid "Active rule set"
+msgstr "已启用的规则集"
+
+msgid ""
+"Added to the running qosify at once and not saved: a qosify restart drops "
+"it. A port or dns entry expires after its timeout (the defaults timeout when"
+" left empty); an address stays at least 300 s longer, and as long as it has "
+"traffic. One on a match from the rules file overrides that rule, and once "
+"the rules are loaded again it stays until you remove it."
+msgstr ""
+"立即添加到运行中的 qosify，重启 qosify 后丢失。端口和 DNS 条目会在超时后过期，留空时使用默认超时。地址条目会额外保留至少 300 "
+"秒，有流量时会继续保留。如果匹配项与文件规则重合，该条目会覆盖文件规则，重新加载规则后仍会保留，直到手动移除。"
+
+msgid "All five extra rules slots (01 to 05) are in use. Delete a file first."
+msgstr "5 个附加规则槽位（01 至 05）已用完，请先删除一个文件。"
+
+msgid "Autostart is off. Click to enable it."
+msgstr "开机自启已关闭，点此开启。"
+
+msgid "Autostart is on. Click to disable it."
+msgstr "开机自启已开启，点此关闭。"
+
+#, javascript-format
+msgid "Backup failed: %s"
+msgstr "备份失败：%s"
+
+#, javascript-format
+msgid ""
+"Capital letters in the dns pattern on line %s — qosify drops such a pattern "
+"on every second reload, so write it in lower case"
+msgstr "第 %s 行的 DNS 模式有大写字母。qosify 每隔一次重载就会丢弃该模式，请改用小写"
+
+msgid "Class"
+msgstr "类别"
+
+msgid "Collecting data..."
+msgstr "正在采集数据…"
+
+msgid "Config and rules files"
+msgstr "配置和规则文件"
+
+msgid "Config editor"
+msgstr "配置编辑器"
+
+#, javascript-format
+msgid "Could not delete %s: %s"
+msgstr "无法删除 %s：%s"
+
+#, javascript-format
+msgid "Could not read %s. Try downloading again."
+msgstr "无法读取 %s，请重新下载。"
+
+#, javascript-format
+msgid "Could not save %s: %s"
+msgstr "无法保存 %s：%s"
+
+#, javascript-format
+msgid "Could not switch rule set: %s"
+msgstr "无法切换规则集：%s"
+
+#, javascript-format
+msgid "Could not update %s."
+msgstr "无法更新 %s。"
+
+#, javascript-format
+msgid "Could not write %s."
+msgstr "无法写入 %s。"
+
+#, javascript-format
+msgid "Could not write %s. The file may have changed on disk."
+msgstr "无法写入 %s。磁盘上的文件可能已更改。"
+
+msgid "DNS cache"
+msgstr "DNS 缓存"
+
+msgid "DNS cache hit rate"
+msgstr "DNS 缓存命中率"
+
+#, javascript-format
+msgid "DNS cache: %d hits, %d misses"
+msgstr "DNS 缓存：命中 %d 次，未命中 %d 次"
+
+msgid "DSCP"
+msgstr "DSCP"
+
+msgid ""
+"Defaults qosify applies when a key is absent — interface: mode diffserv4, "
+"ingress 1, egress 1, nat 1, host_isolate 1, autorate_ingress 0, multiqueue "
+"0. device: identical except nat 0. defaults: timeout 3600, "
+"dscp_default_tcp/udp unset (traffic no rule matches keeps its mark; only a "
+"class name here marks it), dscp_prio/dscp_bulk/dscp_icmp unset, "
+"bulk_trigger_pps/bulk_trigger_timeout/prio_max_avg_pkt_len 0 (disabled)."
+msgstr ""
+"未设置键时 qosify 使用以下默认值。interface：mode diffserv4、ingress 1、egress 1、nat "
+"1、host_isolate 1、autorate_ingress 0、multiqueue 0。device：仅 nat 为 "
+"0，其余相同。defaults：timeout 为 3600；dscp_default_tcp/udp "
+"未设置（未命中规则的流量保留原标记，只有配置类别名才会标记）；dscp_prio/dscp_bulk/dscp_icmp "
+"未设置；bulk_trigger_pps/bulk_trigger_timeout/prio_max_avg_pkt_len 为 0（停用）。"
+
+msgid "Delay"
+msgstr "延迟"
+
+msgid "Delay now"
+msgstr "当前延迟"
+
+msgid "Delete"
+msgstr "删除"
+
+#, javascript-format
+msgid "Delete %s"
+msgstr "删除 %s"
+
+msgid "Delete rules file"
+msgstr "删除规则文件"
+
+msgid "Deleting"
+msgstr "正在删除"
+
+#, javascript-format
+msgid "Deleting %s and reloading qosify..."
+msgstr "正在删除 %s 并重新加载 qosify…"
+
+#, javascript-format
+msgid "Device %s"
+msgstr "设备 %s"
+
+msgid "Disable autostart"
+msgstr "关闭开机自启"
+
+#, javascript-format
+msgid "Discard the unsaved changes to %s?"
+msgstr "放弃对 %s 的未保存修改？"
+
+#, javascript-format
+msgid "Download %s"
+msgstr "下载 %s"
+
+msgid "Download all configs (.zip)"
+msgstr "下载所有配置（.zip）"
+
+msgid "Download now"
+msgstr "立即下载"
+
+msgid "Downloaded"
+msgstr "已下载"
+
+msgid "Drops"
+msgstr "丢包"
+
+#, javascript-format
+msgid "Drops, %s"
+msgstr "丢包，%s"
+
+msgid "Egress"
+msgstr "出站"
+
+msgid "Enable autostart"
+msgstr "开启开机自启"
+
+msgid "Error: overhead must be a whole number of bytes from -64 to 256"
+msgstr "错误：overhead 必须是 -64 到 256 之间的整数，单位为字节"
+
+msgid "Error: overhead_mpu must be a whole number of bytes from 0 to 256"
+msgstr "错误：overhead_mpu 必须是 0 到 256 之间的整数，单位为字节"
+
+msgid "File / user"
+msgstr "文件 / 用户"
+
+msgid "File is not UTF-8 text"
+msgstr "文件不是 UTF-8 文本"
+
+msgid "File not checked"
+msgstr "文件未经检查"
+
+msgid "File too large (max 1MB)"
+msgstr "文件过大（最多 1 MB）"
+
+msgid "File too large (max 47KB)"
+msgstr "文件过大（最多 47 KB）"
+
+#, javascript-format
+msgid "First %d of %d, scroll for more"
+msgstr "前 %d 条，共 %d 条，滚动查看更多"
+
+#, javascript-format
+msgid "From %s: %s."
+msgstr "来自 %s：%s。"
+
+msgid "Grant access to LuCI app qosify (write access is close to root access)"
+msgstr "授予 LuCI 应用 qosify 访问权限（写入权限接近 root 权限）"
+
+#, javascript-format
+msgid "Hit rate from 0 to 100%%, %s"
+msgstr "命中率范围为 0 到 100%%，%s"
+
+msgid "Hits / packets / bytes"
+msgstr "命中次数 / 数据包 / 字节"
+
+msgid "Ingress"
+msgstr "入站"
+
+msgid "Init script"
+msgstr "启动脚本"
+
+#, javascript-format
+msgid "Interface %s"
+msgstr "接口 %s"
+
+#, javascript-format
+msgid "Left out of the restore: %s"
+msgstr "以下文件未还原：%s"
+
+msgid "Live"
+msgstr "实时"
+
+#, javascript-format
+msgid "Make %s active"
+msgstr "启用 %s"
+
+msgid "Make active"
+msgstr "启用"
+
+msgid "Make active on save"
+msgstr "保存时启用"
+
+msgid "Map entries"
+msgstr "映射表条目"
+
+#, javascript-format
+msgid ""
+"Match not loaded by qosify on line %s — ports 1-%d, one IPv4/IPv6 address "
+"(no CIDR or %%zone), or dns:, dns_c:, dns_q: (a dns:/ regex cannot start "
+"with *, +, ? or {)"
+msgstr ""
+"qosify 未加载第 %s 行的匹配项。请使用 1–%d 的端口、单个 IPv4/IPv6 地址（不含 CIDR 或 %%zone），或使用 "
+"dns:、dns_c:、dns_q:（dns:/ 正则不能以 *、+、? 或 { 开头）"
+
+msgid ""
+"Meant to match cname entries only; qosify up to 143d71d loads it like "
+"dns:..."
+msgstr "设计上仅匹配 CNAME 条目。qosify 截至 143d71d 的版本会按 dns:... 加载"
+
+msgid "More"
+msgstr "更多"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "No DNS traffic yet."
+msgstr "尚无 DNS 流量。"
+
+msgid "No counters yet"
+msgstr "暂无计数"
+
+#, javascript-format
+msgid "No lookups, %s"
+msgstr "无查询，%s"
+
+msgid "No rules file in /etc/qosify is active. Use Make active to load one."
+msgstr "/etc/qosify 中没有已启用的规则文件。点“启用”可加载。"
+
+msgid "No rules files found in /etc/qosify."
+msgstr "/etc/qosify 中没有规则文件。"
+
+msgid "No rules in this file"
+msgstr "此文件没有规则"
+
+msgid "Not active"
+msgstr "未启用"
+
+msgid "Not listed: the rules cover too many ports for dump to answer."
+msgstr "规则覆盖的端口过多，dump 无法返回结果，故不列出。"
+
+#, javascript-format
+msgid "Overwrites the config and %s. Shaping is left disabled."
+msgstr "覆盖配置和 %s，流量整形保持关闭。"
+
+msgid ""
+"POSIX.2 extended regular expression for matching hostnames. For every dns: "
+"form qosify reads the DNS replies on the shaped device and the lookups "
+"dnsmasq reports; names resolved over DoH or DoT past the router are not "
+"seen."
+msgstr ""
+"用于匹配主机名的 POSIX.2 扩展正则表达式。对于所有 dns: 写法，qosify 会读取整形设备上的 DNS 应答，以及 dnsmasq "
+"上报的查询。绕过路由器、经 DoH 或 DoT 解析的域名不可见。"
+
+msgid "Packets per class"
+msgstr "各类别数据包数"
+
+msgid "Pattern"
+msgstr "模式"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Paused"
+msgstr "已暂停"
+
+#, javascript-format
+msgid "Peak download, %d min"
+msgstr "下载峰值，%d 分钟"
+
+#, javascript-format
+msgid "Peak upload, %d min"
+msgstr "上传峰值，%d 分钟"
+
+msgid "Pick a file with Upload first"
+msgstr "请先点“上传”选择文件"
+
+msgid "Queue delay and drops"
+msgstr "排队延迟和丢包"
+
+#, javascript-format
+msgid "Quick settings: %s"
+msgstr "快速设置：%s"
+
+#, javascript-format
+msgid "Reading %s…"
+msgstr "正在读取 %s…"
+
+#, javascript-format
+msgid "Reading and validating %s..."
+msgstr "正在读取并检查 %s…"
+
+msgid "Remove this file from the upload"
+msgstr "从上传列表中移除此文件"
+
+#, javascript-format
+msgid "Reset to defaults, but qosify could not apply it: %s"
+msgstr "已重置为默认设置，但 qosify 无法应用改动：%s"
+
+msgid "Restore and apply"
+msgstr "还原并应用"
+
+#, javascript-format
+msgid "Restore failed: %s"
+msgstr "还原失败：%s"
+
+msgid "Restore from .zip"
+msgstr "从 .zip 还原"
+
+msgid "Restore from .zip…"
+msgstr "从 .zip 还原…"
+
+msgid "Restoring"
+msgstr "正在还原"
+
+msgid "Resume"
+msgstr "继续"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Revert"
+msgstr "撤销"
+
+msgid "Revert changes"
+msgstr "撤销修改"
+
+msgid "Rules editor"
+msgstr "规则编辑器"
+
+msgid "Rules file"
+msgstr "规则文件"
+
+msgid "Rules files"
+msgstr "规则文件列表"
+
+#, javascript-format
+msgid "Rules in %s saved"
+msgstr "已保存 %s 中的规则"
+
+msgid "Same as dns:... (accepted by qosify, but not in its README)"
+msgstr "与 dns:... 相同（qosify 支持此写法，README 未说明）"
+
+#, javascript-format
+msgid ""
+"Same device as %s: when either one goes down or is removed, qosify stops "
+"shaping %s until a restart."
+msgstr "与 %s 使用同一设备。任一配置停用或移除后，qosify 将停止对 %s 整形，直到重启。"
+
+#, javascript-format
+msgid ""
+"Saved in /etc/qosify as NN-name.conf. Files load in number order, after %s."
+msgstr "在 /etc/qosify 中保存为 NN-name.conf。文件在 %s 之后按编号顺序加载。"
+
+msgid "Share"
+msgstr "占比"
+
+msgid "Share by class"
+msgstr "各类别占比"
+
+msgid "Share by tin and class"
+msgstr "各 CAKE 队列与类别占比"
+
+msgid "Share of bytes"
+msgstr "字节占比"
+
+msgid "Share of packets"
+msgstr "数据包占比"
+
+msgid "Show all"
+msgstr "显示全部"
+
+#, javascript-format
+msgid "Show top %d"
+msgstr "显示前 %d 条"
+
+msgid "Slot"
+msgstr "槽位"
+
+msgid "Starts shaping on new devices and stops it on missing ones."
+msgstr "为新出现的设备启用流量整形，对消失的设备停止整形。"
+
+msgid "State"
+msgstr "状态"
+
+msgid "Switching the active rule set and reloading qosify..."
+msgstr "正在切换规则集并重新加载 qosify…"
+
+msgid "The ZIP holds no qosify config or rules files."
+msgstr "ZIP 中没有 qosify 配置或规则文件。"
+
+msgid ""
+"The config is empty, so nothing was saved. To stop shaping, use Stop or "
+"untick QoS Enabled on Overview; Reset on Advanced brings back the defaults."
+msgstr "配置为空，未保存。要停止流量整形，请点“概览”中的“停止”或取消勾选“启用 QoS”。“高级”页中的“重置”可恢复默认配置。"
+
+#, javascript-format
+msgid "The file name %s cannot be stored safely in ZIP."
+msgstr "无法在 ZIP 中安全保存文件名 %s。"
+
+msgid ""
+"The graphs fill in while this tab is open. Nothing is stored on the router."
+msgstr "打开此页签后会逐步绘制图表，路由器不会保存图表数据。"
+
+msgid "The rules file list changed. Try downloading again."
+msgstr "规则文件列表已更改，请重新下载。"
+
+msgid "The rules file list could not be read."
+msgstr "无法读取规则文件列表。"
+
+msgid "The tin graphs need write access to read the CAKE counters."
+msgstr "队列图表需要写入权限才能读取 CAKE 计数器。"
+
+msgid ""
+"These files on the router are replaced and qosify is reloaded. Download a "
+"copy first if you need one."
+msgstr "路由器上的这些文件会被替换，并重新加载 qosify。如需保留副本，请先下载。"
+
+msgid ""
+"These files on the router are replaced and qosify is reloaded. Other rules "
+"files are kept. Download a copy first if you need one."
+msgstr "路由器上的这些文件会被替换，并重新加载 qosify。其他规则文件会保留。如需保留副本，请先下载。"
+
+msgid "Throughput by tin"
+msgstr "各 CAKE 队列吞吐量"
+
+msgid "Timeout"
+msgstr "超时"
+
+msgid "Tin"
+msgstr "CAKE 队列"
+
+msgid "Tin / class"
+msgstr "CAKE 队列 / 类别"
+
+#, javascript-format
+msgid "Top %d of %d"
+msgstr "前 %d 条，共 %d 条"
+
+msgid "Total"
+msgstr "总计"
+
+msgid "Total traffic"
+msgstr "总流量"
+
+msgid "Traffic by tin"
+msgstr "各 CAKE 队列流量"
+
+msgid "Unsaved changes to a file in the Rules editor are discarded."
+msgstr "规则编辑器中未保存的文件改动会被丢弃。"
+
+#, javascript-format
+msgid "Unsaved draft for %s."
+msgstr "%s 有未保存的草稿。"
+
+msgid "Unsaved quick settings were replaced with the saved config."
+msgstr "已用保存的配置替换未保存的快速设置。"
+
+msgid "Untick to skip this interface. qosify won't shape it."
+msgstr "取消勾选即可跳过此接口，qosify 不会对它进行流量整形。"
+
+#, javascript-format
+msgid "Updating every %d seconds"
+msgstr "每 %d 秒更新一次"
+
+#, javascript-format
+msgid "Upload & Apply (%d)"
+msgstr "上传并应用（%d）"
+
+msgid "Upload files"
+msgstr "上传文件"
+
+msgid "Upload new rules file"
+msgstr "上传新规则文件"
+
+msgid "Upload new rules file…"
+msgstr "上传新规则文件…"
+
+msgid "Upload now"
+msgstr "立即上传"
+
+#, javascript-format
+msgid "Upload over %s"
+msgstr "上传并覆盖 %s"
+
+msgid "Uploaded"
+msgstr "已上传"
+
+msgid "Use only letters, digits, space and . _ + - in the name."
+msgstr "名称中只能使用字母、数字、空格和 . _ + -。"
+
+msgid "Worst queue delay"
+msgstr "最长排队延迟"
+
+msgid "Writing files and reloading qosify..."
+msgstr "正在写入文件并重新加载 qosify…"
+
+msgid ""
+"cake_mq keeps its tin counters per queue and qosify-status prints only the "
+"total."
+msgstr "cake_mq 按队列维护各 CAKE 队列计数，qosify-status 只显示总量。"
+
+msgid ""
+"dscp_prio, dscp_bulk, prio_max_avg_pkt_len, bulk_trigger_pps and "
+"bulk_trigger_timeout do nothing in config defaults on qosify up to 143d71d —"
+" set them in config class. dscp_default_tcp and dscp_default_udp mark "
+"traffic only when they name a class."
+msgstr ""
+"截至 143d71d 的 qosify 在 config defaults 中不使用 "
+"dscp_prio、dscp_bulk、prio_max_avg_pkt_len、bulk_trigger_pps 和 "
+"bulk_trigger_timeout，请在 config class 中设置。dscp_default_tcp 和 dscp_default_udp"
+" 只有填写类别名时才会标记流量。"
+
+msgid "files outside /etc/qosify"
+msgstr "/etc/qosify 以外的文件"
+
+msgid "get_stats did not answer"
+msgstr "get_stats 无响应"
+
+msgid "hit rate"
+msgstr "命中率"
+
+#, javascript-format
+msgid "hit rate, %s entries"
+msgstr "命中率，%s 条记录"
+
+#, javascript-format
+msgid "last %d min"
+msgstr "最近 %d 分钟"
+
+msgid "last min"
+msgstr "最近 1 分钟"
+
+msgid "now"
+msgstr "现在"
+
+msgid "packets by class"
+msgstr "各类别数据包数"
+
+msgid "packets/s"
+msgstr "数据包/秒"
+
+msgid "qosify is not running"
+msgstr "qosify 未运行"
+
+#, javascript-format
+msgid "qosify loads only the active rules file. %s cannot be deleted."
+msgstr "qosify 只加载当前启用的规则文件，无法删除 %s。"
+
+msgid "qosify then loads only this file"
+msgstr "随后 qosify 只加载此文件"
+
+msgid "since start"
+msgstr "自启动以来"
+
+msgid "timeout"
+msgstr "超时"
+
+#, javascript-format
+msgid "timeout must be 1 to %d seconds, or -1 for never."
+msgstr "超时必须在 1 到 %d 秒之间，或设为 -1（永不过期）。"
+
+msgid "type"
+msgstr "类型"
+
+#, javascript-format
+msgid "→ %s"
+msgstr "… %s"
