@@ -22,6 +22,7 @@ permissions: {}
 
 env:
   SDK_CACHE_KEY: immortalwrt-sdk-25.12.2-x86-64-4d4631f134c2f27215a91aa7ef5bf9a01ea96c2450d3b8a5c38048c32462ac60
+  UPSTREAM: choppyc79/luci-app-qosify
 
 concurrency:
   group: qosify-upstream-apk
@@ -36,19 +37,44 @@ jobs:
       contents: write
     outputs:
       sha: ${{ steps.mirror.outputs.sha }}
+      release_target: ${{ steps.mirror.outputs.release_target }}
       build_requested: ${{ steps.mirror.outputs.build_requested }}
     steps:
-      - name: Fast-forward main from upstream
+      - name: Resolve upstream main and refresh the fork mirror
         id: mirror
         env:
           GH_TOKEN: ${{ github.token }}
           # Weekly build, manual build, or a reviewed catalog landing on automation.
           BUILD_REQUESTED: ${{ github.event_name == 'push' || inputs.mode == 'build' || github.event.schedule == '17 1 * * 1' }}
         run: |
-          gh api --method POST "repos/$GITHUB_REPOSITORY/merge-upstream" -f branch=main
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          [[ $sha =~ ^[0-9a-f]{40}$ ]]
-          printf 'sha=%s\nbuild_requested=%s\n' "$sha" "$BUILD_REQUESTED" >> "$GITHUB_OUTPUT"
+          source_ref() { gh api "repos/$1/git/ref/heads/main" --jq '.object.sha'; }
+          sha=$(source_ref "$UPSTREAM")
+          mirror=$(source_ref "$GITHUB_REPOSITORY")
+          [[ $sha =~ ^[0-9a-f]{40}$ && $mirror =~ ^[0-9a-f]{40}$ ]]
+          target=$sha
+          if [[ $sha != "$mirror" ]]; then
+            status=$(gh api "repos/$UPSTREAM/compare/$mirror...$sha" --jq '.status')
+            if [[ $status != ahead ]]; then
+              echo '::error::The fork main is not an ancestor of upstream main. Review the mirror before continuing.'
+              exit 1
+            fi
+            if gh api --method POST "repos/$GITHUB_REPOSITORY/merge-upstream" -f branch=main > "$RUNNER_TEMP/qosify-mirror.log" 2>&1; then
+              # The upstream branch can advance between the initial read and the fast-forward.
+              sha=$(source_ref "$GITHUB_REPOSITORY")
+              [[ $sha =~ ^[0-9a-f]{40}$ ]]
+              target=$sha
+            elif grep -Fq 'without `workflows` permission' "$RUNNER_TEMP/qosify-mirror.log"; then
+              # The runner can read the original public commit even when GitHub
+              # rejects copying its workflow changes into the fork.
+              target=$GITHUB_SHA
+              echo '::warning::GitHub blocked updating workflow files on the fork mirror. This run uses the exact upstream commit.'
+              printf 'Fork mirror needs a maintainer sync. This run uses upstream commit `%s`.\n' "$sha" >> "$GITHUB_STEP_SUMMARY"
+            else
+              cat "$RUNNER_TEMP/qosify-mirror.log" >&2
+              exit 1
+            fi
+          fi
+          printf 'sha=%s\nrelease_target=%s\nbuild_requested=%s\n' "$sha" "$target" "$BUILD_REQUESTED" >> "$GITHUB_OUTPUT"
 
   translation:
     needs: sync
@@ -70,6 +96,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          repository: ${{ env.UPSTREAM }}
           ref: ${{ needs.sync.outputs.sha }}
           path: upstream-source
           persist-credentials: false
@@ -125,6 +152,11 @@ jobs:
           fi
           python3 scripts/i18n.py update upstream-source/qosify-luci.sh "$PO" "$I18N_WORK" \
             po/zh_Hans/release-offset "${args[@]}"
+          if [[ -s "$I18N_WORK/manual-review.json" ]]; then
+            echo 'manual_review=true' >> "$GITHUB_OUTPUT"
+            echo 'Chinese review is pending. See the qosify-translation-review artifact and README. APK build stays paused.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           test -s "$I18N_WORK/qosify.po"
           test -s "$I18N_WORK/release-offset"
           echo 'proposal=true' >> "$GITHUB_OUTPUT"
@@ -137,6 +169,13 @@ jobs:
             ${{ runner.temp }}/qosify-translation/release-offset
           if-no-files-found: error
           retention-days: 3
+      - uses: actions/upload-artifact@b7c566a772e6b6fb58ed0dc250532a479d7789f # v6
+        if: steps.propose.outputs.manual_review == 'true'
+        with:
+          name: qosify-translation-review
+          path: ${{ runner.temp }}/qosify-translation/manual-review.json
+          if-no-files-found: error
+          retention-days: 7
 
   translation-pr:
     needs: [sync, translation]
@@ -245,6 +284,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          repository: ${{ env.UPSTREAM }}
           ref: ${{ needs.sync.outputs.sha }}
           path: upstream-source
           persist-credentials: false
@@ -336,9 +376,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ needs.sync.outputs.sha }}
+          RELEASE_TARGET: ${{ needs.sync.outputs.release_target }}
           VERSION: ${{ needs.sign.outputs.version }}
         run: |
           [[ $SOURCE_SHA =~ ^[0-9a-f]{40}$ ]]
+          [[ $RELEASE_TARGET == "$SOURCE_SHA" || $RELEASE_TARGET == "$GITHUB_SHA" ]]
           [[ $VERSION =~ ^[0-9]+(\.[0-9]+)*-r[0-9]+$ ]]
           key_hash=$(sha256sum recipes/keys/openwrt-apk-20261207.pub.pem | cut -d " " -f1)
           tag="apk-v$VERSION-${SOURCE_SHA:0:12}-key-${key_hash:0:12}"
@@ -346,20 +388,30 @@ jobs:
           [[ -s "dist/$name" ]]
           cp recipes/keys/openwrt-apk-20261207.pub.pem dist/
           (cd dist; sha256sum "$name" openwrt-apk-20261207.pub.pem > SHA256SUMS)
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets > "$RUNNER_TEMP/existing.json"; then
+          source_line="- Upstream source: https://github.com/$UPSTREAM/commit/$SOURCE_SHA"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets,body,isDraft,isPrerelease > "$RUNNER_TEMP/existing.json"; then
+            if ! jq -e '.isDraft == false and .isPrerelease == false' "$RUNNER_TEMP/existing.json" >/dev/null; then
+              echo '::error::The APK tag belongs to a draft or pre-release. Review it or raise po/zh_Hans/release-offset to publish a new revision.'
+              exit 1
+            fi
             jq -e --arg name "$name" '.assets | all(.[]; .size > 0) and ([.[].name] | sort) == (["SHA256SUMS", "openwrt-apk-20261207.pub.pem", $name] | sort)' "$RUNNER_TEMP/existing.json"
             current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')
-            [[ $current == "$SOURCE_SHA" ]]
+            if [[ $current != "$SOURCE_SHA" ]]; then
+              body=$(jq -r '.body' "$RUNNER_TEMP/existing.json")
+              grep -Fxq -- "$source_line" <<< "$body"
+              grep -Fxq -- "- Packaging recipe: https://github.com/$GITHUB_REPOSITORY/commit/$current" <<< "$body"
+            fi
             echo 'This source revision was already published. The weekly APK was rebuilt and verified.'
             exit 0
           fi
           cat > "$RUNNER_TEMP/release.md" <<EOF
-          - Upstream source: https://github.com/choppyc79/luci-app-qosify/commit/$SOURCE_SHA
+          $source_line
+          - Packaging recipe: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA
           - 简体中文已内置在主 APK，无需安装单独的语言包；在 LuCI 中选择简体中文即可。若装过单独的 luci-i18n-qosify-zh-cn，请先卸载它，以免覆盖同一个字典文件。
           - Built with ImmortalWrt 25.12.2 SDK; LuCI package architecture: noarch.
           - The build applies a [packaging-only staging fix](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/patches/stage-under-build-root.patch) if the upstream Makefile still needs it.
           - APK signing key rotated. Import the new public key (\`openwrt-apk-20261207.pub.pem\`) into /etc/apk/keys/ before installing. It is shared with the new MaoFan and LuCI dae APKs. Public key SHA-256: $key_hash. Check SHA256SUMS and run apk verify; the previous key cannot verify this release.
           EOF
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_TARGET" \
             --title "luci-app-qosify $VERSION (${SOURCE_SHA:0:12}, key ${key_hash:0:12})" --notes-file "$RUNNER_TEMP/release.md" \
             "dist/$name" dist/openwrt-apk-20261207.pub.pem dist/SHA256SUMS

@@ -25,6 +25,8 @@ OFFICIAL = 'https://raw.githubusercontent.com/openwrt/luci/master/applications/l
 FORMAT = re.compile(r'%(?:%|(?:[0-9]+\$)?[-+#0 ]*(?:[0-9]+|\*)?(?:\.(?:[0-9]+|\*))?[a-zA-Z])')
 MARKUP = re.compile(r'<[^<>]*>|&(?:[a-zA-Z]+|#[0-9]+|#x[0-9a-fA-F]+);')
 HAN = re.compile(r'[\u3400-\u9fff]')
+COPILOT_BATCH_LIMIT = 60
+COPILOT_MESSAGE_LIMIT = 1500
 
 
 def display_name(script):
@@ -41,7 +43,8 @@ def extract_installer(source):
     for path, target in HEREDOCS.items():
         # Match only the known literal heredocs. Fail closed if upstream changes
         # its generation layout; never run the installer or any of its commands.
-        start = re.compile(r'^\s*cat > "' + re.escape(target) + r'" << \'([A-Z]+)\'[^\n]*\n', re.M)
+        command = r'(?:cat|' + re.escape('sed "s/@VERSION@/$VERSION/"') + ')' if path == MAIN else 'cat'
+        start = re.compile(r'^[ \t]*' + command + r' > "' + re.escape(target) + r'" << \'([A-Z]+)\'[^\n]*\n', re.M)
         matches = list(start.finditer(script))
         if len(matches) != 1:
             raise ValueError(f'Expected one literal heredoc for {path}; review the upstream installer layout')
@@ -172,13 +175,18 @@ def parse_reply(reply, rows):
     return result
 
 
+def fits_copilot_batch(rows):
+    return len(rows) <= COPILOT_BATCH_LIMIT and all(
+        len(row['msgid']) + len(row['plural']) <= COPILOT_MESSAGE_LIMIT for row in rows)
+
+
 def copilot(rows, executable):
     # Use the user-configured included allowance only. Never fall back to a
     # different token, provider, or explicit paid model.
     token = os.environ.get('COPILOT_GITHUB_TOKEN', '')
     if not token.startswith('github_pat_') or os.environ.get('QOSIFY_COPILOT_INCLUDED_ONLY') != 'true':
         raise ValueError('Copilot is not configured for included credits only; see README')
-    if len(rows) > 60 or any(len(row['msgid']) + len(row['plural']) > 1500 for row in rows):
+    if not fits_copilot_batch(rows):
         raise ValueError('Translation batch exceeds the automatic limit; review manually')
     prompt = (
         'Translate the JSON msgid/plural fields below to Simplified Chinese for the OpenWrt LuCI QoSify UI. '
@@ -209,11 +217,11 @@ def render(catalog, template, replacements, removed):
     # Keep approved blocks byte-for-byte (including comments and wrapping).
     # polib only serializes the new/replaced entries, so the PR is reviewable.
     blocks = catalog.read_text(encoding='utf-8').rstrip('\n').split('\n\n')
-    drop = set(replacements) | set(removed)
     kept = []
     for block in blocks:
         entries = list(polib.pofile(block + '\n', encoding='utf-8'))
-        if not any(not entry.obsolete and entry.msgid in drop for entry in entries):
+        if not any(entry.msgid in replacements or (not entry.obsolete and entry.msgid in removed)
+                   for entry in entries):
             kept.append(block)
         elif len(entries) != 1:
             raise ValueError('Catalog entries must be separated by blank lines')
@@ -243,6 +251,18 @@ def bump_makefile(makefile, offset):
     makefile.write_text(updated, encoding='utf-8', newline='\n')
 
 
+def bundle_makefile(makefile):
+    text = makefile.read_text(encoding='utf-8')
+    install = r'(?m)(^define Package/luci-app-qosify/install\n[\s\S]*?)(^endef$)'
+    files = ('\t$(INSTALL_DIR) $(1)/usr/lib/lua/luci/i18n $(1)/etc/uci-defaults\n'
+             '\t$(INSTALL_DATA) ./qosify.zh-cn.lmo $(1)/usr/lib/lua/luci/i18n/\n'
+             '\t$(INSTALL_DATA) ./register-zh-cn $(1)/etc/uci-defaults/40-qosify-zh-cn\n')
+    updated, count = re.subn(install, lambda m: m[1] + files + m[2], text)
+    if count != 1 or 'qosify.zh-cn.lmo' in text or '40-qosify-zh-cn' in text:
+        raise ValueError('Expected one LuCI install block without an existing bundled catalog')
+    makefile.write_text(updated, encoding='utf-8', newline='\n')
+
+
 def cli():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='cmd', required=True)
@@ -260,6 +280,8 @@ def cli():
     sub = commands.add_parser('bump-makefile')
     sub.add_argument('makefile', type=Path)
     sub.add_argument('offset', type=Path)
+    sub = commands.add_parser('bundle-makefile')
+    sub.add_argument('makefile', type=Path)
     sub = commands.add_parser('smoke-copilot')
     sub.add_argument('copilot', type=Path)
     args = parser.parse_args()
@@ -269,6 +291,9 @@ def cli():
         return
     if args.cmd == 'bump-makefile':
         bump_makefile(args.makefile, args.offset)
+        return
+    if args.cmd == 'bundle-makefile':
+        bundle_makefile(args.makefile)
         return
     if args.cmd == 'smoke-copilot':
         result = copilot([{'id': 0, 'msgid': 'New test interface: %s', 'plural': ''}], args.copilot)
@@ -296,10 +321,15 @@ def cli():
     if not needed and not removed:
         return
     translated, remaining = prepare(needed, official_catalog() if needed else {})
-    print(f'{len(translated)} matched OpenWrt; {len(remaining)} require Copilot; {len(removed)} will be removed.')
+    print(f'{len(translated)} matched OpenWrt; {len(remaining)} still need translation; {len(removed)} will be removed.')
     if remaining:
-        if not args.copilot:
-            raise ValueError('Chinese updates pending, but no Copilot credential is configured (see README)')
+        if not args.copilot or not fits_copilot_batch(remaining):
+            reason = 'copilot_not_configured' if not args.copilot else 'copilot_batch_limit'
+            review = {'reason': reason, 'matched': translated, 'missing': remaining, 'removed': removed}
+            (args.work / 'manual-review.json').write_text(
+                json.dumps(review, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
+            print(f'Chinese review needed: {reason}. No incomplete catalog was prepared.')
+            return
         translated.update(copilot(remaining, args.copilot))
     output = args.work / 'qosify.po'
     output.write_text(render(args.catalog, template, translated, removed), encoding='utf-8', newline='\n')

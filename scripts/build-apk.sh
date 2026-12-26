@@ -10,7 +10,7 @@ cd "$sdk_dir"
 mkdir -p package/luci-app-qosify "$out"
 git -C "$source_dir" archive HEAD | tar -xf - -C package/luci-app-qosify
 python3 "$automation_dir/scripts/i18n.py" brand-installer package/luci-app-qosify/qosify-luci.sh
-(cd package/luci-app-qosify; git apply "$automation_dir/patches/bundle-zh-cn.patch")
+python3 "$automation_dir/scripts/i18n.py" bundle-makefile package/luci-app-qosify/Makefile
 python3 "$automation_dir/scripts/i18n.py" bump-makefile package/luci-app-qosify/Makefile "$automation_dir/po/zh_Hans/release-offset"
 # OpenWrt evaluates the recipe twice. Preserve the shell's staging-root
 # variable through both make expansions without altering the upstream mirror.
@@ -19,6 +19,9 @@ fix="$automation_dir/patches/stage-under-build-root.patch"
   cd package/luci-app-qosify
   if git apply --check "$fix"; then
     git apply "$fix"
+  elif grep -Fq 'MENU_DIR=$(PKG_BUILD_DIR)/root/usr/share/luci/menu.d;' Makefile; then
+    # Newer upstream recipes use direct staging paths.
+    :
   elif ! git apply --reverse --check "$fix"; then
     echo '::error::Upstream Build/Compile changed; review the staging-root patch.'
     exit 1

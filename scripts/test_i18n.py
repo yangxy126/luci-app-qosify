@@ -33,13 +33,17 @@ _('qosify'); _("qosify"); uci.get('qosify'); _('qosify service')
         }
         with tempfile.TemporaryDirectory() as directory:
             installer = Path(directory) / 'qosify-luci.sh'
-            installer.write_text('exit 1\n' + ''.join(
+            script = 'exit 1\n' + ''.join(
                 f'\tcat > "{i18n.HEREDOCS[name]}" << \'EOF\' || fail "file"\n{text}\nEOF\n'
                 for name, text in files.items()
-            ), encoding='utf-8')
-            template = i18n.messages(i18n.extract_installer(installer))
-        self.assertEqual(set(template), {'Interface', '%d rule', 'Status', 'QoSify settings', 'Control QoSify'})
-        self.assertEqual(template['%d rule'].msgid_plural, '%d rules')
+            )
+            target = f'> "{i18n.HEREDOCS[i18n.MAIN]}"'
+            versioned = script.replace(f'cat {target}', f'sed "s/@VERSION@/$VERSION/" {target}')
+            for upstream in (script, versioned):
+                installer.write_text(upstream, encoding='utf-8')
+                template = i18n.messages(i18n.extract_installer(installer))
+                self.assertEqual(set(template), {'Interface', '%d rule', 'Status', 'QoSify settings', 'Control QoSify'})
+                self.assertEqual(template['%d rule'].msgid_plural, '%d rules')
 
     def test_new_corrected_removed_and_preserved(self):
         template = {key.msgid: key for key in (entry('Keep %s'), entry('New'), entry('Corrected %d'))}
@@ -55,9 +59,11 @@ _('qosify'); _("qosify"); uci.get('qosify'); _('qosify service')
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'qosify.po'
             original = '#. review this\nmsgid "Keep %s"\nmsgstr "原译 %s"'
-            path.write_text(original + '\n\nmsgid "Old"\nmsgstr "旧"\n\nmsgid "Typo %d"\nmsgstr "旧 %d"\n', encoding='utf-8')
+            obsolete = '\n\n#~ msgid "New"\n#~ msgstr "过期的译文"\n'
+            path.write_text(original + '\n\nmsgid "Old"\nmsgstr "旧"\n\nmsgid "Typo %d"\nmsgstr "旧 %d"' + obsolete, encoding='utf-8')
             rendered = i18n.render(path, template, translated, removed)
             self.assertIn(original, rendered)
+            self.assertNotIn('#~ msgid "New"', rendered)
             path.write_text(rendered, encoding='utf-8')
             self.assertEqual(i18n.delta(template, i18n.active(polib.pofile(str(path), encoding='utf-8'))), ({}, []))
 
