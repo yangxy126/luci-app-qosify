@@ -160,7 +160,7 @@ jobs:
           test -s "$I18N_WORK/qosify.po"
           test -s "$I18N_WORK/release-offset"
           echo 'proposal=true' >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.propose.outputs.proposal == 'true'
         with:
           name: qosify-translation
@@ -310,7 +310,7 @@ jobs:
           path: ${{ runner.temp }}/immortalwrt-sdk.tar.zst
       - name: Compile the LuCI APK only
         run: bash scripts/build-apk.sh upstream-source "$RUNNER_TEMP/sdk" "$RUNNER_TEMP/unsigned"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-apk
           path: ${{ runner.temp }}/unsigned/*.apk
@@ -350,7 +350,7 @@ jobs:
         env:
           OPENWRT_APK_SIGNING_KEY_20261207: ${{ secrets.OPENWRT_APK_SIGNING_KEY_20261207 }}
         run: bash scripts/sign-apk.sh "$RUNNER_TEMP/sdk/staging_dir/host/bin/apk" "$RUNNER_TEMP/unsigned" "$RUNNER_TEMP/signed"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-apk
           path: ${{ runner.temp }}/signed/*.apk
